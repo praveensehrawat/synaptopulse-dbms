@@ -1,0 +1,735 @@
+{% extends 'base.html' %}
+{% block title %}CSE Skill Universe — SynaptoPulse{% endblock %}
+
+{% block content %}
+
+{# ── Inject page-level CSS ── #}
+<style>
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(99,102,241,0.4); border-radius: 3px; }
+
+  /* ── Stars / space background overlay ── */
+  .universe-bg {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 20% 20%, rgba(99,102,241,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 80%, rgba(6,182,212,0.07) 0%, transparent 60%);
+  }
+
+  /* ── Glass card base ── */
+  .glass {
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.10);
+    border-radius: 16px;
+  }
+
+  /* ── Tab pill ── */
+  .tab-pill {
+    padding: 8px 20px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.05);
+    color: rgba(255,255,255,0.6);
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    transition: all 0.25s ease;
+    white-space: nowrap;
+  }
+  .tab-pill:hover { background: rgba(255,255,255,0.10); color: #fff; }
+  .tab-pill.active {
+    color: #fff;
+    box-shadow: 0 0 18px rgba(99,102,241,0.45);
+  }
+
+  /* ── Subject card ── */
+  .subject-card {
+    cursor: pointer;
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+    position: relative; overflow: hidden;
+  }
+  .subject-card:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(0,0,0,0.35); }
+  .subject-card.active-card { box-shadow: 0 0 0 2px var(--card-accent, #6366f1), 0 8px 24px rgba(0,0,0,0.4); }
+  .subject-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: var(--card-accent, #6366f1);
+    border-radius: 16px 16px 0 0;
+  }
+
+  /* ── Progress bar ── */
+  .prog-track {
+    height: 6px; background: rgba(255,255,255,0.08);
+    border-radius: 99px; overflow: hidden;
+  }
+  .prog-fill {
+    height: 100%; border-radius: 99px;
+    width: 0%; transition: width 1.2s cubic-bezier(0.22,1,0.36,1);
+  }
+
+  /* ── Pill badge ── */
+  .pill {
+    padding: 2px 8px; border-radius: 999px;
+    font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em;
+  }
+
+  /* ── Topic node ── */
+  .topic-node {
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+    position: relative;
+  }
+  .topic-node:hover { transform: translateY(-3px) scale(1.03); }
+  .topic-node.status-mastered    { border-color: rgba(16,185,129,0.35) !important; }
+  .topic-node.status-learning    { border-color: rgba(245,158,11,0.35) !important; }
+  .topic-node.status-needs_attention { border-color: rgba(239,68,68,0.35)  !important; }
+  .topic-node.status-not_explored{ border-color: rgba(71,85,105,0.35) !important; }
+
+  .topic-node.status-mastered::after {
+    content: '';
+    position: absolute; inset: 0; border-radius: 12px;
+    box-shadow: 0 0 14px rgba(16,185,129,0.25);
+    pointer-events: none;
+  }
+  .topic-node.status-learning::after {
+    content: '';
+    position: absolute; inset: 0; border-radius: 12px;
+    box-shadow: 0 0 14px rgba(245,158,11,0.20);
+    pointer-events: none;
+  }
+
+  /* ── Subject grid panel ── */
+  .subject-panel { display: none; }
+  .subject-panel.active { display: block; }
+
+  /* ── Modal overlay ── */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 900;
+    background: rgba(0,0,0,0.65);
+    backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+
+  /* ── Modal box ── */
+  .modal-box {
+    width: 92%; max-width: 480px;
+    max-height: 90vh; overflow-y: auto;
+    animation: slideUp 0.3s cubic-bezier(0.22,1,0.36,1);
+  }
+  @keyframes slideUp {
+    from { transform: translateY(40px); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+  }
+
+  /* ── Mastery Ladder ── */
+  .ladder-step {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px; border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.07);
+    transition: all 0.2s ease;
+    margin-bottom: 6px;
+  }
+  .ladder-step.highlighted {
+    border-color: rgba(99,102,241,0.5);
+    background: rgba(99,102,241,0.12);
+  }
+  .ladder-step.all-green {
+    border-color: rgba(16,185,129,0.45);
+    background: rgba(16,185,129,0.10);
+  }
+  .ladder-step .step-num {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem; font-weight: 800; flex-shrink: 0;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+  .ladder-step.highlighted .step-num {
+    background: #6366f1; border-color: #818cf8;
+  }
+  .ladder-step.all-green .step-num {
+    background: #10b981; border-color: #34d399;
+  }
+  .ladder-arrow { color: rgba(255,255,255,0.3); font-size: 0.8rem; }
+
+  /* ── Floating XP chip ── */
+  @keyframes floatChip {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  .xp-chip { animation: floatChip 3s ease-in-out infinite; }
+
+  /* ── Stat box ── */
+  .stat-box {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 2px; padding: 10px 14px; border-radius: 12px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.08);
+    min-width: 72px;
+  }
+
+  /* ── Pulse dot ── */
+  @keyframes pulseDot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%       { opacity: 0.5; transform: scale(0.8); }
+  }
+  .pulse-dot { animation: pulseDot 2s ease-in-out infinite; }
+
+  /* ── Legend row ── */
+  .legend-item {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 0.78rem; color: rgba(255,255,255,0.65);
+    white-space: nowrap;
+  }
+
+  /* ── Shimmer for not-explored nodes ── */
+  @keyframes shimmer {
+    0%   { background-position: -200% 0; }
+    100% { background-position:  200% 0; }
+  }
+  .topic-node.status-not_explored {
+    background: linear-gradient(
+      90deg,
+      rgba(255,255,255,0.03) 25%,
+      rgba(255,255,255,0.06) 50%,
+      rgba(255,255,255,0.03) 75%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 4s linear infinite;
+  }
+
+  /* Responsive grid for topics */
+  .topic-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+    gap: 12px;
+  }
+  @media (max-width: 600px) {
+    .topic-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+  }
+
+  /* Responsive grid for subject cards */
+  .subject-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+  @media (max-width: 768px) {
+    .subject-cards-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 480px) {
+    .subject-cards-grid { grid-template-columns: 1fr; }
+  }
+</style>
+
+{# ── Space background ── #}
+<div class="universe-bg"></div>
+
+<div style="position: relative; z-index: 1; padding: 24px 20px 60px; max-width: 1100px; margin: 0 auto;">
+
+  {# ════════════════════════════════════════════════════
+     SECTION 1 — HERO HEADER + PROGRESS SUMMARY
+     ════════════════════════════════════════════════════ #}
+
+  {# Compute global counts #}
+  {% set ns = namespace(g_mastered=0, g_learning=0, g_needs=0, g_not=0, g_total_xp=0) %}
+  {% for key, subj in subjects.items() %}
+    {% set ns.g_mastered = ns.g_mastered + subj.mastered %}
+    {% set ns.g_learning = ns.g_learning + subj.learning %}
+    {% set ns.g_needs    = ns.g_needs    + subj.needs_attention %}
+    {% set ns.g_not      = ns.g_not      + subj.not_explored %}
+  {% endfor %}
+  {% for topic_name, row in status_map.items() %}
+    {% set ns.g_total_xp = ns.g_total_xp + (row.xp_earned if row.xp_earned else 0) %}
+  {% endfor %}
+
+  <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; margin-bottom: 28px;">
+
+    {# Left — Title block #}
+    <div style="flex: 1; min-width: 260px;">
+      <h1 style="margin: 0 0 6px; font-size: clamp(1.5rem, 4vw, 2.1rem); font-weight: 800;
+                 background: linear-gradient(135deg, #a5b4fc, #06b6d4);
+                 -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+        🗺️ Your CSE Skill Universe
+      </h1>
+      <p style="margin: 0 0 14px; color: rgba(255,255,255,0.55); font-size: 0.9rem;">
+        Explore all <strong style="color:#a5b4fc;">6 subjects</strong> ·
+        <strong style="color:#67e8f9;">48 topics</strong> · your personal mastery map
+      </p>
+      {# Legend #}
+      <div style="display: flex; flex-wrap: wrap; gap: 14px;">
+        <div class="legend-item"><span style="color:#10b981; font-size:1rem;">🟢</span> Mastered</div>
+        <div class="legend-item"><span style="color:#f59e0b; font-size:1rem;">🟡</span> Learning</div>
+        <div class="legend-item"><span style="color:#ef4444; font-size:1rem;">🔴</span> Needs Attention</div>
+        <div class="legend-item"><span style="color:#94a3b8; font-size:1rem;">⚪</span> Not Explored</div>
+      </div>
+    </div>
+
+    {# Right — Progress summary card #}
+    <div class="glass" style="padding: 16px 20px; min-width: 240px; flex-shrink: 0;">
+      <div style="font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em;
+                  color: rgba(255,255,255,0.4); text-transform: uppercase; margin-bottom: 10px;">
+        ⚡ My Progress Summary
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
+        <div class="stat-box">
+          <span style="font-size: 1.3rem; font-weight: 800; color: #10b981;">{{ ns.g_mastered }}</span>
+          <span style="font-size: 0.65rem; color: rgba(255,255,255,0.45);">Mastered</span>
+        </div>
+        <div class="stat-box">
+          <span style="font-size: 1.3rem; font-weight: 800; color: #f59e0b;">{{ ns.g_learning }}</span>
+          <span style="font-size: 0.65rem; color: rgba(255,255,255,0.45);">Learning</span>
+        </div>
+        <div class="stat-box">
+          <span style="font-size: 1.3rem; font-weight: 800; color: #ef4444;">{{ ns.g_needs }}</span>
+          <span style="font-size: 0.65rem; color: rgba(255,255,255,0.45);">Fix Needed</span>
+        </div>
+        <div class="stat-box">
+          <span style="font-size: 1.3rem; font-weight: 800; color: #64748b;">{{ ns.g_not }}</span>
+          <span style="font-size: 0.65rem; color: rgba(255,255,255,0.45);">Unexplored</span>
+        </div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span style="font-size: 0.75rem; color: rgba(255,255,255,0.45);">Total XP</span>
+        <span class="xp-chip" style="padding: 4px 12px; border-radius: 999px;
+               background: linear-gradient(135deg, #6366f1, #06b6d4);
+               font-size: 0.82rem; font-weight: 800; color: #fff;">
+          ⚡ {{ garden.total_xp if garden else ns.g_total_xp }} XP
+        </span>
+      </div>
+    </div>
+  </div>
+
+  {# ════════════════════════════════════════════════════
+     SECTION 3 — SUBJECT OVERVIEW CARDS (3×2 grid)
+     (Placed before tabs for visual hierarchy)
+     ════════════════════════════════════════════════════ #}
+
+  <div class="subject-cards-grid" style="margin-bottom: 30px;">
+    {% for key, subj in subjects.items() %}
+      {% set meta   = default_subjects[key] if key in default_subjects else {} %}
+      {% set accent = meta.color if meta.color else '#6366f1' %}
+      {% set emoji  = meta.emoji if meta.emoji else '📚' %}
+      {% set icon   = meta.icon  if meta.icon  else 'fa-book' %}
+      {% set total  = subj.mastered + subj.learning + subj.needs_attention + subj.not_explored %}
+      {% set pct    = ((subj.mastered / total) * 100) | round(1) if total > 0 else 0 %}
+
+      <div class="glass subject-card {% if loop.first %}active-card{% endif %}"
+           style="--card-accent: {{ accent }}; padding: 16px;"
+           data-subject-key="{{ key }}"
+           onclick="activateSubject('{{ key }}')">
+
+        {# Header row #}
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+          <span style="font-size: 1.6rem; line-height: 1;">{{ emoji }}</span>
+          <div>
+            <div style="font-weight: 700; font-size: 0.9rem; color: #fff;">{{ subj.name }}</div>
+            <div style="font-size: 0.68rem; color: rgba(255,255,255,0.4);">
+              {{ total }} topics
+            </div>
+          </div>
+          <div style="margin-left: auto;">
+            <i class="fas {{ icon }}" style="color: {{ accent }}; font-size: 1rem; opacity: 0.7;"></i>
+          </div>
+        </div>
+
+        {# Progress bar #}
+        <div style="margin-bottom: 8px;">
+          <div style="display: flex; justify-content: space-between;
+                      font-size: 0.7rem; color: rgba(255,255,255,0.5); margin-bottom: 4px;">
+            <span>Mastered</span>
+            <span style="font-weight: 700; color: {{ accent }};">{{ pct }}%</span>
+          </div>
+          <div class="prog-track">
+            <div class="prog-fill"
+                 style="background: linear-gradient(90deg, {{ accent }}, {{ accent }}88);"
+                 data-target="{{ pct }}"></div>
+          </div>
+        </div>
+
+        {# Pill badges #}
+        <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px;">
+          {% if subj.mastered > 0 %}
+          <span class="pill" style="background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.25);">
+            🟢 {{ subj.mastered }}
+          </span>
+          {% endif %}
+          {% if subj.learning > 0 %}
+          <span class="pill" style="background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.25);">
+            🟡 {{ subj.learning }}
+          </span>
+          {% endif %}
+          {% if subj.needs_attention > 0 %}
+          <span class="pill" style="background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.25);">
+            🔴 {{ subj.needs_attention }}
+          </span>
+          {% endif %}
+          {% if subj.not_explored > 0 %}
+          <span class="pill" style="background: rgba(71,85,105,0.15); color: #94a3b8; border: 1px solid rgba(71,85,105,0.25);">
+            ⚪ {{ subj.not_explored }}
+          </span>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  {# ════════════════════════════════════════════════════
+     SECTION 2 — SUBJECT SELECTOR TABS
+     ════════════════════════════════════════════════════ #}
+
+  <div style="overflow-x: auto; padding-bottom: 4px; margin-bottom: 22px;">
+    <div style="display: flex; gap: 10px; min-width: max-content;">
+      {% for key, subj in subjects.items() %}
+        {% set meta  = default_subjects[key] if key in default_subjects else {} %}
+        {% set accent= meta.color if meta.color else '#6366f1' %}
+        {% set emoji = meta.emoji if meta.emoji else '📚' %}
+        <button class="tab-pill {% if loop.first %}active{% endif %}"
+                id="tab-{{ key }}"
+                style="{% if loop.first %}background: {{ accent }}22; color: {{ accent }}; border-color: {{ accent }}55;{% endif %}"
+                data-accent="{{ accent }}"
+                onclick="activateSubject('{{ key }}')">
+          {{ emoji }} {{ subj.name }}
+        </button>
+      {% endfor %}
+    </div>
+  </div>
+
+  {# ════════════════════════════════════════════════════
+     SECTION 4 — TOPIC GRIDS (one per subject)
+     ════════════════════════════════════════════════════ #}
+
+  {% for key, topics_list in cse_universe.items() %}
+    {% set meta   = default_subjects[key] if key in default_subjects else {} %}
+    {% set accent = meta.color if meta.color else '#6366f1' %}
+    {% set emoji  = meta.emoji if meta.emoji else '📚' %}
+    {% set subj_name = subjects[key].name if key in subjects else key %}
+
+    <div class="subject-panel {% if loop.first %}active{% endif %}"
+         id="panel-{{ key }}">
+
+      {# Panel heading #}
+      <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px;">
+        <span style="font-size: 1.4rem;">{{ emoji }}</span>
+        <h2 style="margin: 0; font-size: 1.15rem; font-weight: 700;
+                   background: linear-gradient(135deg, #fff, {{ accent }});
+                   -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+          {{ subj_name }} — Topic Universe
+        </h2>
+        <span class="pill pulse-dot" style="margin-left: auto;
+               background: {{ accent }}22; color: {{ accent }};
+               border: 1px solid {{ accent }}44; padding: 4px 12px;">
+          {{ topics_list | length }} Topics
+        </span>
+      </div>
+
+      {# Topic grid #}
+      <div class="topic-grid">
+        {% for topic in topics_list %}
+          {% set row    = status_map[topic] if topic in status_map else none %}
+          {% set status = row.status if row else 'not_explored' %}
+          {% set xp     = row.xp_earned if row and row.xp_earned else 0 %}
+
+          {# Resolve color / icon / emoji for status #}
+          {% if status == 'mastered' %}
+            {% set s_color = '#10b981' %}{% set s_bg = 'rgba(16,185,129,0.10)' %}
+            {% set s_label = '🟢 Mastered' %}{% set s_icon = 'fa-check-double' %}
+          {% elif status == 'learning' %}
+            {% set s_color = '#f59e0b' %}{% set s_bg = 'rgba(245,158,11,0.10)' %}
+            {% set s_label = '🟡 Learning' %}{% set s_icon = 'fa-book-open' %}
+          {% elif status == 'needs_attention' %}
+            {% set s_color = '#ef4444' %}{% set s_bg = 'rgba(239,68,68,0.10)' %}
+            {% set s_label = '🔴 Retry' %}{% set s_icon = 'fa-redo' %}
+          {% else %}
+            {% set s_color = '#475569' %}{% set s_bg = 'rgba(71,85,105,0.05)' %}
+            {% set s_label = '⚪ Explore' %}{% set s_icon = 'fa-star' %}
+          {% endif %}
+
+          <div class="glass topic-node status-{{ status }}"
+               style="padding: 14px 12px; border-radius: 12px; background: {{ s_bg }}; cursor: pointer;"
+               onclick="openModal('{{ topic | replace("'", "\\'") }}', '{{ status }}', {{ xp }}, '{{ subj_name | replace("'", "\\'") }}', '{{ accent }}')">
+
+            {# Status icon #}
+            <div style="margin-bottom: 8px;">
+              <i class="fas {{ s_icon }}" style="color: {{ s_color }}; font-size: 0.85rem;"></i>
+            </div>
+
+            {# Topic name #}
+            <div style="font-size: 0.8rem; font-weight: 700; color: #e2e8f0;
+                        line-height: 1.3; margin-bottom: 8px; min-height: 2.6em;">
+              {{ topic }}
+            </div>
+
+            {# Status badge #}
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 4px;">
+              <span style="font-size: 0.65rem; font-weight: 700; color: {{ s_color }};
+                           background: {{ s_color }}18; padding: 2px 7px;
+                           border-radius: 999px; border: 1px solid {{ s_color }}33;">
+                {{ s_label }}
+              </span>
+              {% if xp > 0 %}
+              <span style="font-size: 0.62rem; font-weight: 800; color: #fbbf24;
+                           background: rgba(245,158,11,0.12); padding: 2px 6px;
+                           border-radius: 999px; border: 1px solid rgba(245,158,11,0.25);">
+                ⚡{{ xp }}
+              </span>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+    </div>{# /subject-panel #}
+  {% endfor %}
+
+</div>{# /page wrapper #}
+
+{# ════════════════════════════════════════════════════
+   SECTION 5 — MICRO-LEARNING MASTERY LADDER MODAL
+   ════════════════════════════════════════════════════ #}
+
+<div class="modal-overlay" id="topicModal" onclick="closeModalOutside(event)">
+  <div class="glass modal-box" id="modalBox" style="padding: 28px 24px;">
+
+    {# Modal header #}
+    <div style="display: flex; align-items: flex-start; gap: 12px; margin-bottom: 20px;">
+      <div style="flex: 1;">
+        <div style="font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em;
+                    color: rgba(255,255,255,0.35); text-transform: uppercase; margin-bottom: 4px;">
+          🎓 Mastery Ladder
+        </div>
+        <h3 id="modal-topic-name" style="margin: 0; font-size: 1.1rem; font-weight: 800; color: #e2e8f0;"></h3>
+        <div id="modal-subject-badge" style="margin-top: 6px;"></div>
+      </div>
+      <button onclick="closeModal()"
+              style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
+                     color: rgba(255,255,255,0.7); border-radius: 8px; padding: 6px 12px;
+                     cursor: pointer; font-size: 0.8rem; flex-shrink: 0; transition: all 0.2s;">
+        ✕ Close
+      </button>
+    </div>
+
+    {# XP bar #}
+    <div id="modal-xp-row" style="display:none; margin-bottom: 16px;">
+      <span style="font-size: 0.75rem; color: rgba(255,255,255,0.45);">XP Earned: </span>
+      <span id="modal-xp-val" class="xp-chip"
+            style="padding: 3px 10px; border-radius: 999px;
+                   background: linear-gradient(135deg,#6366f1,#06b6d4);
+                   font-size: 0.78rem; font-weight: 800; color:#fff;"></span>
+    </div>
+
+    {# Ladder divider #}
+    <div style="font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em;
+                color: rgba(255,255,255,0.3); text-transform: uppercase; margin-bottom: 12px;">
+      ↑ The 7-Step Path to Mastery
+    </div>
+
+    {# Ladder steps rendered by JS #}
+    <div id="ladder-container" style="margin-bottom: 20px;"></div>
+
+    {# Next-step advice #}
+    <div class="glass" style="padding: 14px 16px; border-radius: 12px;
+                               background: rgba(99,102,241,0.08);
+                               border-color: rgba(99,102,241,0.2);">
+      <div style="font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em;
+                  color: #818cf8; text-transform: uppercase; margin-bottom: 6px;">
+        🚀 Next Step to Mastery
+      </div>
+      <div id="modal-advice" style="font-size: 0.85rem; color: rgba(255,255,255,0.8); line-height: 1.5;"></div>
+    </div>
+
+    {# Action button #}
+    <div style="margin-top: 18px; text-align: center;">
+      <a id="modal-cta" href="#"
+         style="display: inline-block; padding: 10px 28px; border-radius: 999px;
+                background: linear-gradient(135deg, #6366f1, #06b6d4);
+                color: #fff; font-weight: 700; font-size: 0.85rem;
+                text-decoration: none; box-shadow: 0 4px 14px rgba(99,102,241,0.35);
+                transition: transform 0.2s ease;"
+         onmouseover="this.style.transform='scale(1.04)'"
+         onmouseout="this.style.transform='scale(1)'">
+        <i class="fas fa-bolt"></i> Start Practicing
+      </a>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}
+
+
+{% block scripts %}
+<script>
+/* ════════════════════════════════════════════
+   Mastery Ladder data
+   ════════════════════════════════════════════ */
+const LADDER = [
+  { icon: '💡', label: 'Understand',    desc: 'Read & grasp the concept'         },
+  { icon: '✍️', label: 'Try',           desc: 'Attempt your first example'       },
+  { icon: '💥', label: 'Make Mistake',  desc: 'Hit a wall — that\'s progress!'   },
+  { icon: '🔄', label: 'Retry',         desc: 'Fix errors, iterate'               },
+  { icon: '🗣️', label: 'Explain',       desc: 'Teach it in your own words'        },
+  { icon: '🛠️', label: 'Apply',         desc: 'Solve real problems with it'       },
+  { icon: '🏆', label: 'Master',        desc: 'Do it fast & accurately every time'}
+];
+
+/* Which steps to highlight per status */
+const HIGHLIGHT_MAP = {
+  not_explored:    [0],          // step 1
+  learning:        [2, 3],       // steps 3-4
+  needs_attention: [1, 2],       // steps 2-3
+  mastered:        [0,1,2,3,4,5,6] // all — green
+};
+
+const ADVICE_MAP = {
+  not_explored:   '📖 Start with the basics — watch a short video or read the concept overview. Every master was once a beginner!',
+  learning:       '🔄 You\'re making great progress! Work through practice problems, learn from your mistakes, and try explaining it to yourself.',
+  needs_attention:'⚡ Almost there! Identify your weak spots, reattempt the toughest questions, and ask for help if you\'re stuck.',
+  mastered:       '🎉 Incredible! You\'ve mastered this topic. Now try teaching it to someone else — that\'s the ultimate test!'
+};
+
+/* ════════════════════════════════════════════
+   Subject tab & panel switching
+   ════════════════════════════════════════════ */
+function activateSubject(key) {
+  /* Tabs */
+  document.querySelectorAll('.tab-pill').forEach(btn => {
+    btn.classList.remove('active');
+    btn.style.background = '';
+    btn.style.color = '';
+    btn.style.borderColor = '';
+  });
+  const activeTab = document.getElementById('tab-' + key);
+  if (activeTab) {
+    const accent = activeTab.dataset.accent || '#6366f1';
+    activeTab.classList.add('active');
+    activeTab.style.background   = accent + '22';
+    activeTab.style.color        = accent;
+    activeTab.style.borderColor  = accent + '55';
+    activeTab.style.boxShadow    = '0 0 18px ' + accent + '44';
+  }
+
+  /* Panels */
+  document.querySelectorAll('.subject-panel').forEach(p => p.classList.remove('active'));
+  const panel = document.getElementById('panel-' + key);
+  if (panel) panel.classList.add('active');
+
+  /* Cards */
+  document.querySelectorAll('.subject-card').forEach(c => c.classList.remove('active-card'));
+  const card = document.querySelector('.subject-card[data-subject-key="' + key + '"]');
+  if (card) card.classList.add('active-card');
+}
+
+/* ════════════════════════════════════════════
+   Modal open / close
+   ════════════════════════════════════════════ */
+function openModal(topicName, status, xp, subjectName, accent) {
+  const overlay = document.getElementById('topicModal');
+  overlay.classList.add('open');
+
+  /* Topic name */
+  document.getElementById('modal-topic-name').textContent = topicName;
+
+  /* Subject badge */
+  const badge = document.getElementById('modal-subject-badge');
+  badge.innerHTML = '<span style="padding:3px 10px;border-radius:999px;font-size:0.7rem;font-weight:700;'
+    + 'background:' + accent + '22;color:' + accent + ';border:1px solid' + accent + '44;">'
+    + subjectName + '</span>';
+
+  /* XP */
+  const xpRow = document.getElementById('modal-xp-row');
+  if (xp > 0) {
+    xpRow.style.display = '';
+    document.getElementById('modal-xp-val').textContent = '⚡ ' + xp + ' XP';
+  } else {
+    xpRow.style.display = 'none';
+  }
+
+  /* Build ladder */
+  const highlights = HIGHLIGHT_MAP[status] || [0];
+  const isMastered = status === 'mastered';
+  const container  = document.getElementById('ladder-container');
+  container.innerHTML = '';
+
+  LADDER.forEach((step, idx) => {
+    const isHighlighted = highlights.includes(idx);
+    const stepDiv = document.createElement('div');
+
+    let extraClass = '';
+    if (isMastered)        extraClass = 'all-green';
+    else if (isHighlighted) extraClass = 'highlighted';
+
+    stepDiv.className = 'ladder-step ' + extraClass;
+    stepDiv.innerHTML =
+      '<div class="step-num">' + (idx + 1) + '</div>'
+      + '<span style="font-size:1.1rem;">' + step.icon + '</span>'
+      + '<div style="flex:1;">'
+      +   '<div style="font-weight:700;font-size:0.82rem;color:#e2e8f0;">' + step.label + '</div>'
+      +   '<div style="font-size:0.7rem;color:rgba(255,255,255,0.45);">' + step.desc + '</div>'
+      + '</div>'
+      + (isHighlighted ? '<span style="color:'+(isMastered?'#10b981':'#818cf8')+';font-size:0.8rem;">◀ You are here</span>' : '');
+
+    /* Arrow between steps (except last) */
+    if (idx < LADDER.length - 1) {
+      const arrowDiv = document.createElement('div');
+      arrowDiv.style.cssText = 'text-align:center;font-size:0.7rem;color:rgba(255,255,255,0.2);margin:2px 0;';
+      arrowDiv.textContent = '▲';
+      container.insertBefore(arrowDiv, container.firstChild); // prepend
+    }
+
+    container.insertBefore(stepDiv, container.firstChild); // reverse: highest step at top
+  });
+
+  /* Advice */
+  document.getElementById('modal-advice').textContent = ADVICE_MAP[status] || ADVICE_MAP['not_explored'];
+
+  /* CTA link — adjust to practice page if available */
+  document.getElementById('modal-cta').href = '/quiz';
+}
+
+function closeModal() {
+  document.getElementById('topicModal').classList.remove('open');
+}
+
+function closeModalOutside(e) {
+  if (e.target.id === 'topicModal') closeModal();
+}
+
+/* Keyboard ESC to close */
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+/* ════════════════════════════════════════════
+   Animate progress bars on load
+   ════════════════════════════════════════════ */
+function animateProgressBars() {
+  document.querySelectorAll('.prog-fill[data-target]').forEach(bar => {
+    const target = parseFloat(bar.dataset.target) || 0;
+    /* Small delay so transition triggers */
+    setTimeout(() => { bar.style.width = target + '%'; }, 120);
+  });
+}
+
+/* ════════════════════════════════════════════
+   Init
+   ════════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', () => {
+  animateProgressBars();
+
+  /* Activate first subject tab visually */
+  const firstTab = document.querySelector('.tab-pill');
+  if (firstTab) {
+    const accent = firstTab.dataset.accent || '#6366f1';
+    firstTab.style.background  = accent + '22';
+    firstTab.style.color       = accent;
+    firstTab.style.borderColor = accent + '55';
+    firstTab.style.boxShadow   = '0 0 18px ' + accent + '44';
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block title %}Attempt Quiz: {{ quiz.quiz_name }} - SynaptoPulse{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; margin: 0 auto;">
+    <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:16px; padding:2rem; margin-bottom: 2rem;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+                <h1 style="font-size:1.75rem; font-weight:800;">{{ quiz.quiz_name }}</h1>
+                <p style="color:var(--text-muted); font-size:0.9rem;"><i class="fa-solid fa-book"></i> Course: {{ quiz.course_name }}</p>
+            </div>
+            <span class="badge badge-warning" style="font-size:0.9rem; padding:0.5rem 1rem;">
+                Pass Threshold: {{ quiz.pass_mark }}%
+            </span>
+        </div>
+
+        <div style="margin-top:1.5rem;">
+            <div class="progress-container">
+                <div class="progress-bar" id="quizProgress" style="width: 0%;"></div>
+            </div>
+        </div>
+    </div>
+
+    <form id="quizForm" action="{{ url_for('take_quiz', quiz_id=quiz.quiz_id) }}" method="POST">
+        {% for q in questions %}
+        <div class="question-block" style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius); padding:2rem; margin-bottom: 1.5rem; display:none;">
+            <h3 style="font-size:1.15rem; font-weight:700; margin-bottom:1.25rem; color:#ffffff;">
+                <span style="color:var(--secondary);">Question {{ loop.index }} of {{ questions|length }}:</span> {{ q.question }}
+            </h3>
+
+            <div style="display:flex; flex-direction:column; gap:0.85rem;">
+                <label style="display:flex; align-items:center; gap:0.75rem; background:rgba(15, 23, 42, 0.6); padding:0.85rem 1.25rem; border-radius:8px; border:1px solid var(--border-color); cursor:pointer;">
+                    <input type="radio" name="q_{{ q.question_id }}" value="A" required>
+                    <span><strong>A.</strong> {{ q.option_a }}</span>
+                </label>
+
+                <label style="display:flex; align-items:center; gap:0.75rem; background:rgba(15, 23, 42, 0.6); padding:0.85rem 1.25rem; border-radius:8px; border:1px solid var(--border-color); cursor:pointer;">
+                    <input type="radio" name="q_{{ q.question_id }}" value="B">
+                    <span><strong>B.</strong> {{ q.option_b }}</span>
+                </label>
+
+                <label style="display:flex; align-items:center; gap:0.75rem; background:rgba(15, 23, 42, 0.6); padding:0.85rem 1.25rem; border-radius:8px; border:1px solid var(--border-color); cursor:pointer;">
+                    <input type="radio" name="q_{{ q.question_id }}" value="C">
+                    <span><strong>C.</strong> {{ q.option_c }}</span>
+                </label>
+
+                <label style="display:flex; align-items:center; gap:0.75rem; background:rgba(15, 23, 42, 0.6); padding:0.85rem 1.25rem; border-radius:8px; border:1px solid var(--border-color); cursor:pointer;">
+                    <input type="radio" name="q_{{ q.question_id }}" value="D">
+                    <span><strong>D.</strong> {{ q.option_d }}</span>
+                </label>
+            </div>
+        </div>
+        {% endfor %}
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top: 1.5rem;">
+            <button type="button" id="prevBtn" class="btn btn-secondary"><i class="fa-solid fa-arrow-left"></i> Previous</button>
+            <button type="button" id="nextBtn" class="btn btn-primary">Next <i class="fa-solid fa-arrow-right"></i></button>
+            <button type="submit" id="submitBtn" class="btn btn-success" style="display:none;"><i class="fa-solid fa-paper-plane"></i> Submit Answers</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/quiz.js') }}"></script>
+{% endblock %}

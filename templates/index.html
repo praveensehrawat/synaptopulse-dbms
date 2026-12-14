@@ -1,0 +1,364 @@
+{% extends 'base.html' %}
+
+{% block title %}SynaptoPulse - Next-Gen DBMS Online Learning Platform{% endblock %}
+
+{% block content %}
+<!-- HERO SECTION -->
+<section class="hero">
+    <div class="hero-tag-pill">
+        <i class="fa-solid fa-sparkles" style="color:#fbbf24;"></i> Next-Gen Intelligent Database Academy
+    </div>
+    <h1>Master Modern Databases with <span class="shimmer-text">SynaptoPulse</span></h1>
+    <p>
+        Accelerate your computer science mastery with AI-guided diagnostics, gamified daily streaks, interactive SQL problem sets, and collaborative peer circles designed specifically for students.
+    </p>
+
+    <div class="hero-cta-group">
+        {% if not session.get('user_id') %}
+            <a href="{{ url_for('register') }}" class="btn btn-primary" style="padding: 0.85rem 1.85rem; font-size:1rem;">
+                <i class="fa-solid fa-rocket"></i> Get Started Free
+            </a>
+            <a href="#dailyChallenge" class="btn btn-secondary" style="padding: 0.85rem 1.85rem; font-size:1rem;">
+                <i class="fa-solid fa-bolt" style="color:var(--warning);"></i> Daily Brain-Teaser
+            </a>
+            <a href="{{ url_for('login') }}" class="btn btn-secondary" style="padding: 0.85rem 1.6rem; font-size:1rem;">
+                <i class="fa-solid fa-right-to-bracket"></i> Sign In
+            </a>
+        {% else %}
+            {% if session.get('role') == 'student' %}
+                <a href="{{ url_for('student_dashboard') }}" class="btn btn-primary" style="padding: 0.85rem 1.75rem; font-size:1rem;">
+                    <i class="fa-solid fa-graduation-cap"></i> Go to Student Portal
+                </a>
+                <a href="{{ url_for('learning_dna') }}" class="btn btn-secondary" style="padding: 0.85rem 1.6rem; font-size:1rem;">
+                    <i class="fa-solid fa-dna" style="color:var(--secondary);"></i> My Learning DNA
+                </a>
+                <a href="#dailyChallenge" class="btn btn-secondary" style="padding: 0.85rem 1.6rem; font-size:1rem;">
+                    <i class="fa-solid fa-bolt" style="color:var(--warning);"></i> Today's Challenge
+                </a>
+            {% elif session.get('role') == 'instructor' %}
+                <a href="{{ url_for('instructor_dashboard') }}" class="btn btn-primary" style="padding: 0.85rem 1.75rem; font-size:1rem;">
+                    <i class="fa-solid fa-chalkboard-user"></i> Go to Instructor Dashboard
+                </a>
+            {% elif session.get('role') == 'admin' %}
+                <a href="{{ url_for('admin_dashboard') }}" class="btn btn-primary" style="padding: 0.85rem 1.75rem; font-size:1rem;">
+                    <i class="fa-solid fa-shield-halved"></i> Go to Admin Dashboard
+                </a>
+            {% endif %}
+        {% endif %}
+    </div>
+
+    <!-- FLOATING FEATURE BADGES -->
+    <div class="hero-feature-pills">
+        <span class="feature-pill-badge"><i class="fa-solid fa-fire flame-icon-animated"></i> Streak Gamification</span>
+        <span class="feature-pill-badge"><i class="fa-solid fa-robot" style="color:var(--secondary);"></i> PulseBot AI Tutor</span>
+        <span class="feature-pill-badge"><i class="fa-solid fa-dna" style="color:#a855f7;"></i> Learning DNA Diagnostics</span>
+        <span class="feature-pill-badge"><i class="fa-solid fa-users" style="color:#34d399;"></i> Real-Time Study Circles</span>
+        <span class="feature-pill-badge"><i class="fa-solid fa-trophy" style="color:#fbbf24;"></i> Unlocked Badges</span>
+    </div>
+</section>
+
+<!-- ====================================================
+     FEATURE: PERSONALIZED STUDENT HUB (When Logged In)
+     ==================================================== -->
+{% if student_profile %}
+<div class="student-hud-banner">
+    <div class="hud-top-bar">
+        <div>
+            <div class="hud-greeting-title">
+                <span>{{ student_profile.greeting }}, {{ student_profile.name }}!</span>
+                <span style="font-size:1.4rem;">👋</span>
+            </div>
+            <p style="color:var(--text-muted); font-size:0.92rem; margin-top:0.25rem;">
+                Keep your momentum soaring! Check your active goals and continue where you left off.
+            </p>
+        </div>
+        <div>
+            <span class="streak-pill" style="font-size:0.95rem; padding:0.5rem 1rem;">
+                <i class="fa-solid fa-fire-flame-curved flame-icon-animated"></i> {{ student_profile.streak.current_streak }} Day Learning Streak
+            </span>
+        </div>
+    </div>
+
+    <!-- QUICK STATS HUD -->
+    <div class="hud-stats-grid">
+        <div class="hud-stat-box">
+            <div class="hud-stat-icon" style="background:rgba(245, 158, 11, 0.15); color:#fbbf24;">
+                <i class="fa-solid fa-fire"></i>
+            </div>
+            <div>
+                <div style="font-size:1.35rem; font-weight:800; color:#fff;">{{ student_profile.streak.current_streak }} Days</div>
+                <div style="font-size:0.78rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">Active Streak (Record: {{ student_profile.streak.max_streak }})</div>
+            </div>
+        </div>
+
+        <div class="hud-stat-box">
+            <div class="hud-stat-icon" style="background:rgba(99, 102, 241, 0.15); color:#818cf8;">
+                <i class="fa-solid fa-trophy"></i>
+            </div>
+            <div>
+                <div style="font-size:1.35rem; font-weight:800; color:#fff;">{{ student_profile.badge_count }} Unlocked</div>
+                <div style="font-size:0.78rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">Student Achievements</div>
+            </div>
+        </div>
+
+        <div class="hud-stat-box">
+            <div class="hud-stat-icon" style="background:rgba(6, 182, 212, 0.15); color:#38bdf8;">
+                <i class="fa-solid fa-book-bookmark"></i>
+            </div>
+            <div>
+                <div style="font-size:1.35rem; font-weight:800; color:#fff;">{{ student_profile.enrolled_count }} Active</div>
+                <div style="font-size:0.78rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">Enrolled Courses</div>
+            </div>
+        </div>
+
+        <div class="hud-stat-box">
+            <div class="hud-stat-icon" style="background:rgba(16, 185, 129, 0.15); color:#34d399;">
+                <i class="fa-solid fa-dna"></i>
+            </div>
+            <div>
+                <div style="font-size:1.35rem; font-weight:800; color:#fff;">{{ student_profile.dna_score }}/100</div>
+                <div style="font-size:0.78rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">Learning DNA Index</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI ADAPTIVE RECOMMENDATION CALLOUT -->
+    {% if student_profile.top_weak_topic %}
+    <div class="hud-ai-recommendation">
+        <div style="display:flex; align-items:center; gap:0.75rem;">
+            <i class="fa-solid fa-brain" style="color:var(--secondary); font-size:1.4rem;"></i>
+            <div>
+                <strong style="color:#ffffff; font-size:0.92rem;">PulseBot Adaptive Study Recommendation:</strong>
+                <div style="color:var(--text-muted); font-size:0.85rem; margin-top:0.15rem;">
+                    Focus area detected in <strong>{{ student_profile.top_weak_topic }}</strong>. Reviewing core concepts and attempting practice exercises will maximize your quiz score!
+                </div>
+            </div>
+        </div>
+        <div style="display:flex; gap:0.5rem;">
+            <a href="{{ url_for('learning_dna') }}" class="btn btn-secondary btn-sm">
+                <i class="fa-solid fa-chart-line"></i> View Diagnostics
+            </a>
+            <button id="askBotWeakTopicBtn" class="btn btn-primary btn-sm">
+                <i class="fa-solid fa-robot"></i> Practice with AI
+            </button>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- CONTINUE LEARNING CARDS -->
+    {% if student_profile.enrolled_courses %}
+    <div style="margin-top:1.5rem;">
+        <h4 style="font-size:1.05rem; font-weight:700; margin-bottom:0.75rem; color:#f1f5f9; display:flex; align-items:center; gap:0.5rem;">
+            <i class="fa-solid fa-play-circle" style="color:var(--secondary);"></i> Jump Back In:
+        </h4>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:1rem;">
+            {% for ec in student_profile.enrolled_courses %}
+            <div style="background:rgba(15, 23, 42, 0.7); border:1px solid rgba(255, 255, 255, 0.08); border-radius:14px; padding:1.1rem; display:flex; flex-direction:column; justify-content:space-between;">
+                <div>
+                    <div style="font-weight:700; font-size:0.95rem; color:#fff; margin-bottom:0.35rem;">{{ ec.course_name }}</div>
+                    <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--text-muted); margin-bottom:0.4rem;">
+                        <span>Progress</span>
+                        <span style="font-weight:700; color:var(--secondary);">{{ ec.completion_percentage }}%</span>
+                    </div>
+                    <div class="progress-container" style="height:6px; margin:0 0 0.85rem 0;">
+                        <div class="progress-bar" style="width: {{ ec.completion_percentage }}%;"></div>
+                    </div>
+                </div>
+                <a href="{{ url_for('course_view', course_id=ec.course_id) }}" class="btn btn-primary btn-sm" style="justify-content:center;">
+                    <i class="fa-solid fa-circle-play"></i> Resume Course
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+
+<!-- ====================================================
+     FEATURE: INTERACTIVE DAILY DBMS BRAIN-TEASER CHALLENGE
+     ==================================================== -->
+<div id="dailyChallenge" class="daily-challenge-box">
+    <div class="challenge-badge-row">
+        <div style="display:flex; align-items:center; gap:0.5rem;">
+            <span class="badge badge-warning" style="font-size:0.8rem; padding:0.3rem 0.75rem;">
+                <i class="fa-solid fa-bolt"></i> Daily DBMS Brain-Teaser
+            </span>
+            <span class="badge badge-primary" style="font-size:0.75rem;" id="challengeTopicBadge">
+                Normalization
+            </span>
+        </div>
+        <div>
+            <span id="challengeXpBadge" style="background:rgba(16, 185, 129, 0.2); color:#34d399; font-weight:700; font-size:0.8rem; padding:0.3rem 0.65rem; border-radius:12px; border:1px solid rgba(16, 185, 129, 0.4);">
+                +50 XP
+            </span>
+        </div>
+    </div>
+
+    <div class="challenge-question" id="challengeQuestionText">
+        Which Normal Form specifically requires that a relation has NO transitive functional dependencies for non-prime attributes?
+    </div>
+
+    <div class="challenge-options-grid" id="challengeOptionsContainer">
+        <button class="challenge-opt-btn" data-index="0">
+            <span style="font-weight:700; color:var(--secondary);">A</span> 1NF (First Normal Form)
+        </button>
+        <button class="challenge-opt-btn" data-index="1">
+            <span style="font-weight:700; color:var(--secondary);">B</span> 2NF (Second Normal Form)
+        </button>
+        <button class="challenge-opt-btn" data-index="2">
+            <span style="font-weight:700; color:var(--secondary);">C</span> 3NF (Third Normal Form)
+        </button>
+        <button class="challenge-opt-btn" data-index="3">
+            <span style="font-weight:700; color:var(--secondary);">D</span> BCNF (Boyce-Codd Normal Form)
+        </button>
+    </div>
+
+    <div id="challengeFeedback" class="challenge-feedback"></div>
+</div>
+
+<!-- ====================================================
+     PLATFORM STATS COUNTER GRID
+     ==================================================== -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="number count-up" data-target="{{ stats.students }}">{{ stats.students }}</div>
+        <div class="label"><i class="fa-solid fa-user-graduate" style="color:var(--secondary);"></i> Active Students</div>
+    </div>
+    <div class="stat-card">
+        <div class="number count-up" data-target="{{ stats.instructors }}">{{ stats.instructors }}</div>
+        <div class="label"><i class="fa-solid fa-chalkboard-teacher" style="color:var(--primary);"></i> Expert Instructors</div>
+    </div>
+    <div class="stat-card">
+        <div class="number count-up" data-target="{{ stats.courses }}">{{ stats.courses }}</div>
+        <div class="label"><i class="fa-solid fa-book-open" style="color:var(--warning);"></i> Published Courses</div>
+    </div>
+    <div class="stat-card">
+        <div class="number count-up" data-target="{{ stats.enrollments }}">{{ stats.enrollments }}</div>
+        <div class="label"><i class="fa-solid fa-check-double" style="color:var(--accent);"></i> Total Enrollments</div>
+    </div>
+</div>
+
+<!-- ====================================================
+     STUDENT SUPERPOWERS (FEATURE SHOWCASE)
+     ==================================================== -->
+<div style="text-align:center; margin-bottom: 2rem;">
+    <h2 style="font-size:2rem; font-weight:800; letter-spacing:-0.02em; margin-bottom:0.5rem;">
+        Built Specifically for <span class="shimmer-text">Student Success</span>
+    </h2>
+    <p style="color:var(--text-muted); font-size:1rem; max-width:620px; margin:0 auto;">
+        Experience a modernized learning flow combining gamification, peer collaboration, and intelligent AI diagnostics.
+    </p>
+</div>
+
+<div class="superpowers-grid">
+    <div class="superpower-card">
+        <div class="superpower-icon" style="background:rgba(6, 182, 212, 0.15); color:var(--secondary);">
+            <i class="fa-solid fa-dna"></i>
+        </div>
+        <h3 style="font-size:1.15rem; font-weight:700; margin-bottom:0.5rem; color:#fff;">Adaptive Learning DNA</h3>
+        <p style="font-size:0.88rem; color:var(--text-muted); line-height:1.6; flex:1;">
+            Identifies weak topics across all quiz attempts, pinpointing exact SQL or Normalization areas that need review with personalized study action items.
+        </p>
+    </div>
+
+    <div class="superpower-card">
+        <div class="superpower-icon" style="background:rgba(245, 158, 11, 0.15); color:var(--warning);">
+            <i class="fa-solid fa-fire"></i>
+        </div>
+        <h3 style="font-size:1.15rem; font-weight:700; margin-bottom:0.5rem; color:#fff;">Streaks & Achievements</h3>
+        <p style="font-size:0.88rem; color:var(--text-muted); line-height:1.6; flex:1;">
+            Form a consistent daily coding habit. Earn streak multipliers, unlock achievements like 'Quiz Master' and 'Course Finisher', and show off your badges!
+        </p>
+    </div>
+
+    <div class="superpower-card">
+        <div class="superpower-icon" style="background:rgba(99, 102, 241, 0.15); color:var(--primary);">
+            <i class="fa-solid fa-robot"></i>
+        </div>
+        <h3 style="font-size:1.15rem; font-weight:700; margin-bottom:0.5rem; color:#fff;">Intelligent PulseBot AI</h3>
+        <p style="font-size:0.88rem; color:var(--text-muted); line-height:1.6; flex:1;">
+            Your 24/7 database mentor ready to break down BCNF vs 3NF, explain complex SQL JOINs, guide your weak topics, or test your knowledge on demand.
+        </p>
+    </div>
+
+    <div class="superpower-card">
+        <div class="superpower-icon" style="background:rgba(16, 185, 129, 0.15); color:var(--accent);">
+            <i class="fa-solid fa-users"></i>
+        </div>
+        <h3 style="font-size:1.15rem; font-weight:700; margin-bottom:0.5rem; color:#fff;">Collaborative Circles</h3>
+        <p style="font-size:0.88rem; color:var(--text-muted); line-height:1.6; flex:1;">
+            Connect with classmates in course-specific study groups. Ask questions, discuss tricky ER modeling problems, and learn faster together.
+        </p>
+    </div>
+</div>
+
+<!-- ====================================================
+     FEATURED COURSES CATALOG
+     ==================================================== -->
+<div id="exploreCourses" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom: 1.25rem;">
+    <div>
+        <h2 style="font-size:1.85rem; font-weight:800; letter-spacing:-0.02em;">
+            <i class="fa-solid fa-layer-group" style="color:var(--secondary);"></i> Explore Course Catalog
+        </h2>
+        <p style="color:var(--text-muted); font-size:0.9rem;">
+            Carefully curated database and engineering courses taught by premier faculty.
+        </p>
+    </div>
+</div>
+
+<!-- CATEGORY FILTER PILLS -->
+<div class="category-pills">
+    <button class="category-pill active" data-filter="all">
+        <i class="fa-solid fa-border-all"></i> All Courses
+    </button>
+    <button class="category-pill" data-filter="dbms">
+        <i class="fa-solid fa-database"></i> SQL & DBMS
+    </button>
+    <button class="category-pill" data-filter="web">
+        <i class="fa-solid fa-code"></i> Web & APIs
+    </button>
+    <button class="category-pill" data-filter="algorithms">
+        <i class="fa-solid fa-network-wired"></i> Algorithms
+    </button>
+</div>
+
+<!-- COURSE CARDS GRID -->
+<div class="card-grid">
+    {% for course in courses %}
+    <div class="card course-card" data-title="{{ course.course_name }}" data-desc="{{ course.description }}" data-instructor="{{ course.instructor_name }}">
+        <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.6rem;">
+                <span class="badge badge-primary" style="font-size:0.75rem;">
+                    {% if 'Database' in course.course_name or 'SQL' in course.course_name %}
+                        <i class="fa-solid fa-database"></i> Core DBMS
+                    {% elif 'Web' in course.course_name or 'Flask' in course.course_name %}
+                        <i class="fa-solid fa-code"></i> Full-Stack
+                    {% else %}
+                        <i class="fa-solid fa-microchip"></i> CS Core
+                    {% endif %}
+                </span>
+                <span style="font-size:0.78rem; color:#fbbf24;">
+                    <i class="fa-solid fa-star"></i> 4.9
+                </span>
+            </div>
+            <div class="card-title">{{ course.course_name }}</div>
+            <div class="card-desc">{{ course.description[:135] }}...</div>
+        </div>
+        <div>
+            <div class="card-meta">
+                <span><i class="fa-solid fa-user-tie"></i> {{ course.instructor_name }}</span>
+                <span class="badge badge-success"><i class="fa-solid fa-users"></i> {{ course.enrolled_count }} Enrolled</span>
+            </div>
+            <div style="margin-top: 1rem;">
+                <a href="{{ url_for('course_view', course_id=course.course_id) }}" class="btn btn-secondary btn-sm" style="width:100%; justify-content:center;">
+                    <i class="fa-solid fa-circle-info"></i> View Course Details
+                </a>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <p style="color:var(--text-muted);">No courses available currently.</p>
+    {% endfor %}
+</div>
+{% endblock %}

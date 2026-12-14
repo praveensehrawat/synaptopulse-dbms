@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+
+{% block title %}Sign In - SynaptoPulse{% endblock %}
+
+{% block content %}
+<div class="auth-box">
+    <h2 class="auth-title">Welcome Back</h2>
+    <p class="auth-subtitle">Sign in to access your SynaptoPulse learning workspace</p>
+
+    <form action="{{ url_for('login') }}" method="POST">
+        <div class="form-group">
+            <label for="role"><i class="fa-solid fa-user-shield"></i> Select Portal Role</label>
+            <select name="role" id="role" class="form-control" required>
+                <option value="student">Student Portal</option>
+                <option value="instructor">Instructor Portal</option>
+                <option value="admin">System Administrator</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="email"><i class="fa-solid fa-envelope"></i> Email Address</label>
+            <input type="email" name="email" id="email" class="form-control" placeholder="e.g. alex@student.com" required>
+        </div>
+        <div class="form-group">
+            <label for="password"><i class="fa-solid fa-lock"></i> Password</label>
+            <input type="password" name="password" id="password" class="form-control" placeholder="••••••••" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 0.75rem; margin-top: 0.5rem;">
+            <i class="fa-solid fa-right-to-bracket"></i> Login to Workspace
+        </button>
+    </form>
+
+    <p style="text-align: center; margin-top: 1.5rem; font-size: 0.875rem; color: var(--text-muted);">
+        Don't have an account? <a href="{{ url_for('register') }}">Create an Account</a>
+    </p>
+
+    <!-- Quick Demo Logins Helper -->
+    <div style="margin-top: 2rem; padding-top: 1rem; border-top: 1px dashed var(--border-color); font-size: 0.8rem; color: var(--text-muted);">
+        <strong style="color:var(--secondary);">🔑 Quick Demo Credentials:</strong>
+        <ul style="margin-left: 1.25rem; margin-top: 0.3rem;">
+            <li><strong>Student:</strong> alex@student.com / password123</li>
+            <li><strong>Instructor:</strong> alan@synaptopulse.com / password123</li>
+            <li><strong>Admin:</strong> admin@synaptopulse.com / admin123</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

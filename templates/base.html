@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SynaptoPulse - Next-Gen DBMS Learning Platform{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Ambient Background Glow Orbs -->
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+
+    <nav class="navbar">
+        <a href="{{ url_for('index') }}" class="brand">
+            <i class="fa-solid fa-atom"></i> SynaptoPulse
+        </a>
+        <ul class="nav-links">
+            <li><a href="{{ url_for('index') }}" class="nav-link">Home</a></li>
+            {% if session.get('user_id') %}
+                {% if session.get('role') == 'student' %}
+                    <li><a href="{{ url_for('student_dashboard') }}" class="nav-link">Student Portal</a></li>
+                    <li><a href="{{ url_for('learning_dna') }}" class="nav-link"><i class="fa-solid fa-dna" style="color:var(--secondary);"></i> My DNA</a></li>
+                    <li><a href="{{ url_for('study_groups_list') }}" class="nav-link"><i class="fa-solid fa-users"></i> Study Groups</a></li>
+                    <!-- Learner Hub Dropdown -->
+                    <li class="nav-dropdown-wrap" style="position:relative;">
+                        <a href="{{ url_for('learning_compass') }}" class="nav-link nav-dropdown-trigger" style="display:flex;align-items:center;gap:0.35rem;">
+                            <i class="fa-solid fa-compass" style="color:#06b6d4;"></i> Learner Hub <i class="fa-solid fa-chevron-down" style="font-size:0.65rem;opacity:0.7;"></i>
+                        </a>
+                        <ul class="nav-dropdown-menu" style="position:absolute;top:110%;left:0;min-width:200px;background:rgba(15,23,42,0.97);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:0.5rem;list-style:none;display:none;z-index:999;backdrop-filter:blur(16px);box-shadow:0 8px 32px rgba(0,0,0,0.5);">
+                            <li><a href="{{ url_for('learning_compass') }}" style="display:flex;align-items:center;gap:0.5rem;padding:0.5rem 0.75rem;color:#e2e8f0;text-decoration:none;border-radius:8px;font-size:0.88rem;transition:background 0.2s;" onmouseover="this.style.background='rgba(99,102,241,0.2)'" onmouseout="this.style.background='transparent'">🧭 Learning Compass</a></li>
+                            <li><a href="{{ url_for('skill_map') }}" style="display:flex;align-items:center;gap:0.5rem;padding:0.5rem 0.75rem;color:#e2e8f0;text-decoration:none;border-radius:8px;font-size:0.88rem;transition:background 0.2s;" onmouseover="this.style.background='rgba(16,185,129,0.2)'" onmouseout="this.style.background='transparent'">🗺️ CSE Skill Map</a></li>
+                            <li><a href="{{ url_for('recovery_lab') }}" style="display:flex;align-items:center;gap:0.5rem;padding:0.5rem 0.75rem;color:#e2e8f0;text-decoration:none;border-radius:8px;font-size:0.88rem;transition:background 0.2s;" onmouseover="this.style.background='rgba(239,68,68,0.2)'" onmouseout="this.style.background='transparent'">🔄 Recovery Lab</a></li>
+                            <li><a href="{{ url_for('learning_mirror') }}" style="display:flex;align-items:center;gap:0.5rem;padding:0.5rem 0.75rem;color:#e2e8f0;text-decoration:none;border-radius:8px;font-size:0.88rem;transition:background 0.2s;" onmouseover="this.style.background='rgba(6,182,212,0.2)'" onmouseout="this.style.background='transparent'">🌱 Mirror & Garden</a></li>
+                        </ul>
+                    </li>
+                    <li>
+                        <span class="streak-pill" title="Daily Consecutive Learning Streak">
+                            <i class="fa-solid fa-fire-flame-curved flame-icon-animated"></i> {{ session.get('streak', 1) }} Days
+                        </span>
+                    </li>
+                {% elif session.get('role') == 'instructor' %}
+                    <li><a href="{{ url_for('instructor_dashboard') }}" class="nav-link">Instructor Portal</a></li>
+                {% elif session.get('role') == 'admin' %}
+                    <li><a href="{{ url_for('admin_dashboard') }}" class="nav-link">Admin Portal</a></li>
+                {% endif %}
+                <li>
+                    <span class="badge badge-primary">
+                        <i class="fa-solid fa-user"></i> {{ session.get('name') }} ({{ session.get('role')|capitalize }})
+                    </span>
+                </li>
+                <li><a href="{{ url_for('logout') }}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+            {% else %}
+                <li><a href="{{ url_for('login') }}" class="nav-link">Sign In</a></li>
+                <li><a href="{{ url_for('register') }}" class="btn btn-primary btn-sm"><i class="fa-solid fa-rocket"></i> Get Started</a></li>
+            {% endif %}
+        </ul>
+    </nav>
+
+    <div class="container" style="position:relative; z-index:1;">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-container">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            <span>{{ message }}</span>
+                            <i class="fa-solid fa-xmark" onclick="this.parentElement.remove()" style="cursor:pointer;"></i>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- ====================================================
+         FEATURE: "PULSE" CUTE FUTURISTIC STUDENT COMPANION
+         ==================================================== -->
+    <div id="pulseCompanion" class="pulse-companion-container"
+         data-student-name="{{ session.get('name', '') }}"
+         data-student-role="{{ session.get('role', '') }}"
+         data-student-streak="{{ session.get('streak', 1) }}">
+        
+        <!-- Contextual Speech Bubble -->
+        <div id="pulseSpeechBubble" class="pulse-speech-bubble">
+            <span id="speechCloseBtn" class="speech-close-btn" title="Dismiss">&times;</span>
+            <div id="pulseSpeechText" class="speech-text">
+                👋 Hey! I'm Pulse, your study buddy!
+            </div>
+            <button id="pulseSpeechActionBtn" class="speech-action-btn">
+                <i class="fa-solid fa-bolt"></i> <span id="pulseSpeechActionLabel">Let's Study</span>
+            </button>
+        </div>
+
+        <!-- Pulse Character Avatar (acts as #chatbotToggle) -->
+        <div id="chatbotToggle" class="pulse-character-wrap" title="Chat with Pulse 🤖">
+            <div class="pulse-shadow-glow"></div>
+            <svg class="pulse-svg-body" viewBox="0 0 76 86" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- Antenna -->
+                <line x1="38" y1="18" x2="38" y2="8" stroke="#06b6d4" stroke-width="2.5" stroke-linecap="round"/>
+                <circle cx="38" cy="7" r="3.5" fill="#38bdf8" filter="drop-shadow(0 0 4px #06b6d4)"/>
+                
+                <!-- Tiny Student Backpack (Back & Side) -->
+                <rect x="53" y="42" width="13" height="22" rx="4" fill="#f59e0b" stroke="#d97706" stroke-width="1"/>
+                <rect x="54" y="47" width="11" height="5" rx="2" fill="#fbbf24"/>
+                <circle cx="59.5" cy="49.5" r="1.5" fill="#1e293b"/>
+                <path d="M 53 45 Q 49 40 45 42" stroke="#d97706" stroke-width="2" fill="none" stroke-linecap="round"/>
+
+                <!-- Body (Rounded Robot Torso) -->
+                <rect x="19" y="38" width="38" height="34" rx="14" fill="url(#pulseBodyGrad)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+                
+                <!-- Chest Emblem (SynaptoPulse Mini-Core) -->
+                <circle cx="38" cy="54" r="7" fill="#090d16" stroke="#06b6d4" stroke-width="1.5"/>
+                <circle cx="38" cy="54" r="3.5" fill="#38bdf8" filter="drop-shadow(0 0 3px #38bdf8)"/>
+
+                <!-- Head Structure -->
+                <rect x="14" y="16" width="48" height="30" rx="12" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+
+                <!-- Neon DJ Headphones -->
+                <!-- Headband -->
+                <path d="M 12 32 Q 38 6 64 32" stroke="#06b6d4" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+                <!-- Left Earcup -->
+                <rect x="8" y="24" width="7" height="18" rx="3.5" fill="#06b6d4" filter="drop-shadow(0 0 3px #06b6d4)"/>
+                <circle cx="11.5" cy="33" r="2.5" fill="#ffffff" opacity="0.8"/>
+                <!-- Right Earcup -->
+                <rect x="61" y="24" width="7" height="18" rx="3.5" fill="#06b6d4" filter="drop-shadow(0 0 3px #06b6d4)"/>
+                <circle cx="64.5" cy="33" r="2.5" fill="#ffffff" opacity="0.8"/>
+
+                <!-- Curved Visor Screen -->
+                <rect id="pulseVisorScreen" x="20" y="21" width="36" height="20" rx="8" fill="#090d16" stroke="#06b6d4" stroke-width="1.5"/>
+
+                <!-- LED Visor Eyes Group (Dynamic via JS) -->
+                <g id="pulseVisorEyes">
+                    <!-- Default Happy Eyes: ^ ^ -->
+                    <path class="pulse-eye-left" d="M 25 32 Q 29 26 33 32" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+                    <path class="pulse-eye-right" d="M 43 32 Q 47 26 51 32" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+                </g>
+
+                <!-- Cute Blush Dots on Cheeks -->
+                <ellipse cx="23" cy="36" rx="2.5" ry="1.2" fill="#ec4899" opacity="0.6"/>
+                <ellipse cx="53" cy="36" rx="2.5" ry="1.2" fill="#ec4899" opacity="0.6"/>
+
+                <!-- Little Floating Arms -->
+                <!-- Left arm waving -->
+                <path d="M 19 46 Q 13 42 12 37" stroke="#6366f1" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+                <circle cx="12" cy="36" r="3" fill="#818cf8"/>
+                <!-- Right arm -->
+                <path d="M 57 48 Q 63 53 62 58" stroke="#6366f1" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+                <circle cx="62" cy="59" r="3" fill="#818cf8"/>
+
+                <!-- Gradient Definitions -->
+                <defs>
+                    <linearGradient id="pulseBodyGrad" x1="19" y1="38" x2="57" y2="72" gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#4f46e5"/>
+                        <stop offset="1" stop-color="#06b6d4"/>
+                    </linearGradient>
+                </defs>
+            </svg>
+        </div>
+    </div>
+
+    <!-- CHATBOT WINDOW -->
+    <div id="chatbotWindow" class="chatbot-window">
+        <div class="chatbot-header">
+            <div style="display:flex; align-items:center; gap:0.65rem;">
+                <div style="width:34px; height:34px; border-radius:10px; background:linear-gradient(135deg, #6366f1, #06b6d4); display:flex; align-items:center; justify-content:center; box-shadow:0 0 10px rgba(6,182,212,0.4);">
+                    <i class="fa-solid fa-robot" style="color:#fff; font-size:1rem;"></i>
+                </div>
+                <div>
+                    <div style="display:flex; align-items:center; gap:0.4rem;">
+                        <strong style="font-size:0.95rem; color:#fff;">Pulse</strong>
+                        <span id="currentModeBadge" class="badge badge-primary" style="font-size:0.68rem; padding:0.15rem 0.45rem;">🧠 Mentor</span>
+                    </div>
+                    <span style="font-size:0.73rem; color:#34d399; display:flex; align-items:center; gap:0.3rem;">
+                        <span class="pulse-dot"></span> Online & Learning
+                    </span>
+                </div>
+            </div>
+            <i id="chatbotClose" class="fa-solid fa-xmark" style="cursor:pointer; color:var(--text-muted); font-size:1.15rem;"></i>
+        </div>
+
+        <!-- Personality Mode Switcher Bar -->
+        <div class="personality-bar" id="personalityBar">
+            <button class="personality-chip active" data-mode="mentor" title="Calm, encouraging conceptual guide">
+                🧠 Mentor
+            </button>
+            <button class="personality-chip" data-mode="celebration" title="High-energy celebrations for badges & streaks">
+                🎉 Celebration
+            </button>
+            <button class="personality-chip" data-mode="focus" title="Minimal, distraction-free study answers">
+                🎯 Focus
+            </button>
+            <button class="personality-chip" data-mode="friend" title="Casual banter & study buddy humor">
+                😂 Friend
+            </button>
+        </div>
+        
+        <div id="chatbotBody" class="chatbot-body">
+            <div class="chat-bubble bot-message">
+                Hello! 👋 I am <strong>Pulse</strong> 🤖, your smart database companion with headphones & backpack! Ask me to explain concepts (Joins, BCNF, ACID), analyze your weak topics, or switch my personality modes above!
+            </div>
+        </div>
+
+        <div class="quick-prompts-row">
+            <button class="quick-prompt-btn" data-prompt="Quiz me on SQL">🧠 Quiz Me</button>
+            <button class="quick-prompt-btn" data-prompt="Explain BCNF">📐 BCNF</button>
+            <button class="quick-prompt-btn" data-prompt="Weak topics">⚠️ Weak Topics</button>
+            <button class="quick-prompt-btn" data-prompt="How streaks work">🔥 Streaks</button>
+            <button class="quick-prompt-btn" data-prompt="SQL Joins guide">🔗 Joins</button>
+        </div>
+
+        <div class="chatbot-footer">
+            <form id="chatbotForm" style="display:flex; gap:0.5rem;">
+                <input type="text" id="chatbotInput" class="form-control" placeholder="Ask Pulse anything..." style="font-size:0.85rem; padding:0.55rem 0.85rem;" required>
+                <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-paper-plane"></i></button>
+            </form>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2026 SynaptoPulse — The CSE Learner-Momentum Platform. Built for CS students who learn by doing.</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/chatbot.js') }}"></script>
+    {% block scripts %}{% endblock %}
+
+    <script>
+    // Learner Hub Dropdown hover
+    document.querySelectorAll('.nav-dropdown-wrap').forEach(function(wrap) {
+        var menu = wrap.querySelector('.nav-dropdown-menu');
+        if (!menu) return;
+        wrap.addEventListener('mouseenter', function() { menu.style.display = 'block'; });
+        wrap.addEventListener('mouseleave', function() { menu.style.display = 'none'; });
+        wrap.querySelector('.nav-dropdown-trigger').addEventListener('click', function(e) {
+            if (menu.style.display === 'block') { menu.style.display = 'none'; e.preventDefault(); }
+        });
+    });
+    </script>
+</body>
+</html>

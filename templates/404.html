@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+
+{% block title %}404 - Page Not Found | SynaptoPulse{% endblock %}
+
+{% block content %}
+<div style="min-height: 65vh; display: flex; align-items: center; justify-content: center; text-align: center; padding: 2rem;">
+    <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 24px; padding: 3rem 2rem; max-width: 580px; width: 100%; box-shadow: 0 16px 48px rgba(0,0,0,0.4); backdrop-filter: blur(16px);">
+        <div style="width: 80px; height: 80px; margin: 0 auto 1.5rem; border-radius: 20px; background: linear-gradient(135deg, rgba(99,102,241,0.2), rgba(6,182,212,0.2)); border: 1px solid rgba(6,182,212,0.4); display: flex; align-items: center; justify-content: center;">
+            <i class="fa-solid fa-compass-drafting" style="font-size: 2.2rem; color: #38bdf8;"></i>
+        </div>
+        
+        <h1 style="font-size: 3rem; font-weight: 800; margin-bottom: 0.5rem; background: linear-gradient(90deg, #38bdf8, #818cf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+            404
+        </h1>
+        <h2 style="font-size: 1.35rem; font-weight: 700; margin-bottom: 1rem; color: #fff;">
+            Destination Not Found in Schema
+        </h2>
+        <p style="color: var(--text-muted); font-size: 0.95rem; line-height: 1.6; margin-bottom: 2rem;">
+            The URL or resource you requested doesn't exist or may have been moved. Don't worry — no data was lost!
+        </p>
+
+        <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+            <a href="{{ url_for('index') }}" class="btn btn-primary">
+                <i class="fa-solid fa-house"></i> Return Home
+            </a>
+            {% if session.get('user_id') and session.get('role') == 'student' %}
+                <a href="{{ url_for('student_dashboard') }}" class="btn btn-secondary">
+                    <i class="fa-solid fa-graduation-cap"></i> Student Portal
+                </a>
+            {% elif session.get('user_id') and session.get('role') == 'instructor' %}
+                <a href="{{ url_for('instructor_dashboard') }}" class="btn btn-secondary">
+                    <i class="fa-solid fa-chalkboard-user"></i> Instructor Portal
+                </a>
+            {% elif session.get('user_id') and session.get('role') == 'admin' %}
+                <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary">
+                    <i class="fa-solid fa-shield-halved"></i> Admin Portal
+                </a>
+            {% else %}
+                <a href="{{ url_for('login') }}" class="btn btn-secondary">
+                    <i class="fa-solid fa-right-to-bracket"></i> Sign In
+                </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

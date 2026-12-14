@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+
+{% block title %}My Learning DNA - SynaptoPulse{% endblock %}
+
+{% block content %}
+<div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:16px; padding:2rem; margin-bottom: 2rem;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+        <div>
+            <h1 style="font-size:2rem; font-weight:800; display:flex; align-items:center; gap:0.6rem;">
+                <i class="fa-solid fa-dna" style="color:var(--secondary);"></i> My Learning DNA Profile
+            </h1>
+            <p style="color:var(--text-muted);">Unified intelligent diagnostic analytics of your streaks, weak topics, badges, study groups, and complaints history</p>
+        </div>
+        <div style="text-align:right;">
+            <div style="font-size:0.8rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">Overall DNA Score</div>
+            <div style="font-size:2.5rem; font-weight:800; color:var(--accent);">{{ dna_score }}<span style="font-size:1.2rem;">/100</span></div>
+        </div>
+    </div>
+</div>
+
+<!-- SECTION 1: STREAKS & WEAK TOPIC DETECTOR -->
+<div style="display:grid; grid-template-columns: 1fr 2fr; gap:1.5rem; margin-bottom:2.5rem;">
+    
+    <!-- STREAK CARD -->
+    <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius); padding:1.5rem; text-align:center;">
+        <i class="fa-solid fa-fire-flame-curved" style="font-size:3.5rem; color:#f59e0b; margin-bottom:0.75rem;"></i>
+        <h3 style="font-size:1.75rem; font-weight:800; color:#fbbf24;">{{ streak.current_streak }} Day Streak</h3>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:1rem;">Longest Record: <strong>{{ streak.max_streak }} Days</strong></p>
+        <span class="badge badge-warning" style="padding:0.4rem 0.8rem;"><i class="fa-solid fa-bolt"></i> Daily Engagement Active</span>
+    </div>
+
+    <!-- WEAK TOPIC DETECTOR DIAGNOSTIC -->
+    <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius); padding:1.5rem;">
+        <h3 style="font-size:1.2rem; font-weight:700; margin-bottom:1rem; color:var(--warning); display:flex; align-items:center; gap:0.5rem;">
+            <i class="fa-solid fa-triangle-exclamation"></i> Weak Topic Detector Diagnostics
+        </h3>
+        
+        {% if weak_topics %}
+            <div style="display:flex; flex-direction:column; gap:0.85rem;">
+                {% for wt in weak_topics %}
+                <div style="background:rgba(245, 158, 11, 0.1); border:1px solid rgba(245, 158, 11, 0.3); padding:1rem; border-radius:8px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.35rem;">
+                        <strong style="color:#ffffff;"><i class="fa-solid fa-crosshairs" style="color:var(--danger);"></i> {{ wt.topic }}</strong>
+                        <span class="badge badge-danger">High Mistake Rate</span>
+                    </div>
+                    <p style="font-size:0.85rem; color:var(--text-muted);">{{ wt.recommendation }}</p>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div style="background:rgba(16, 185, 129, 0.1); border:1px solid rgba(16, 185, 129, 0.3); padding:1.25rem; border-radius:8px; text-align:center;">
+                <i class="fa-solid fa-circle-check" style="font-size:2rem; color:#34d399; margin-bottom:0.5rem;"></i>
+                <p style="color:#34d399; font-weight:600;">No weak topics detected! Your quiz performance is consistent across all DBMS modules.</p>
+            </div>
+        {% endif %}
+    </div>
+
+</div>
+
+<!-- SECTION 2: BADGES & ACHIEVEMENTS -->
+<h2 style="font-size:1.4rem; font-weight:700; margin-bottom:1.25rem; display:flex; align-items:center; gap:0.5rem;">
+    <i class="fa-solid fa-trophy" style="color:#fbbf24;"></i> Badges & Achievements
+</h2>
+
+<div class="card-grid" style="margin-bottom:2.5rem;">
+    {% for b in all_badges %}
+    <div class="badge-card {% if b.is_earned %}unlocked{% else %}locked{% endif %}">
+        <div class="badge-icon"><i class="fa-solid {{ b.icon }}"></i></div>
+        <h4 style="font-size:1.1rem; font-weight:700; margin-bottom:0.25rem;">{{ b.badge_name }}</h4>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.75rem;">{{ b.description }}</p>
+        {% if b.is_earned %}
+            <span class="badge badge-success"><i class="fa-solid fa-check"></i> Unlocked</span>
+        {% else %}
+            <span class="badge badge-primary"><i class="fa-solid fa-lock"></i> Locked</span>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+
+<!-- SECTION 3: JOINED STUDY GROUPS -->
+<h2 style="font-size:1.4rem; font-weight:700; margin-bottom:1.25rem; display:flex; align-items:center; gap:0.5rem;">
+    <i class="fa-solid fa-comments" style="color:var(--secondary);"></i> Joined Study Groups
+</h2>
+
+{% if study_groups %}
+<div class="card-grid" style="margin-bottom:2.5rem;">
+    {% for g in study_groups %}
+    <div class="card">
+        <div>
+            <div class="card-title">{{ g.group_name }}</div>
+            <div class="card-desc">{{ g.description }}</div>
+            <div class="card-meta">
+                <span><i class="fa-solid fa-book"></i> {{ g.course_name }}</span>
+                <span class="badge badge-primary"><i class="fa-solid fa-users"></i> {{ g.member_count }} Members</span>
+            </div>
+        </div>
+        <div style="margin-top:1rem;">
+            <a href="{{ url_for('study_group_view', group_id=g.group_id) }}" class="btn btn-secondary btn-sm" style="width:100%; justify-content:center;">
+                <i class="fa-solid fa-comments"></i> Enter Discussion Room
+            </a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<p style="color:var(--text-muted); margin-bottom:2.5rem;">No active study group memberships yet.</p>
+{% endif %}
+
+<!-- SECTION 4: MARKS HISTORY & COMPLAINTS -->
+<div style="display:grid; grid-template-columns: 1fr 1fr; gap:1.5rem;">
+    <div>
+        <h3 style="font-size:1.2rem; font-weight:700; margin-bottom:1rem;"><i class="fa-solid fa-square-poll-vertical" style="color:var(--primary);"></i> Quiz Marks Summary</h3>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Quiz Name</th>
+                        <th>Score</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in results %}
+                    <tr>
+                        <td>{{ r.quiz_name }}</td>
+                        <td><strong>{{ r.percentage }}%</strong></td>
+                        <td>
+                            {% if r.percentage >= 50 %}
+                                <span class="badge badge-success">Pass</span>
+                            {% else %}
+                                <span class="badge badge-danger">Fail</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="3" style="text-align:center; color:var(--text-muted);">No quiz records.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div>
+        <h3 style="font-size:1.2rem; font-weight:700; margin-bottom:1rem;"><i class="fa-solid fa-flag" style="color:var(--danger);"></i> Submitted Reports & Complaints</h3>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Course</th>
+                        <th>Reason</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rep in reports %}
+                    <tr>
+                        <td>{{ rep.course_name }}</td>
+                        <td>{{ rep.reason }}</td>
+                        <td>
+                            {% if rep.status == 'resolved' %}
+                                <span class="badge badge-success">Resolved</span>
+                            {% else %}
+                                <span class="badge badge-warning">Pending</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="3" style="text-align:center; color:var(--text-muted);">No complaints logged.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

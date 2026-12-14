@@ -1,0 +1,1073 @@
+{% extends 'base.html' %}
+{% block title %}Recovery Lab — SynaptoPulse{% endblock %}
+
+{% block content %}
+
+{# ========================================================
+   INLINE STYLES — Recovery Lab Page
+   ======================================================== #}
+<style>
+  /* ── Page-scoped tokens ─────────────────────────────── */
+  :root {
+    --rc-indigo : #6366f1;
+    --rc-cyan   : #06b6d4;
+    --rc-green  : #10b981;
+    --rc-amber  : #f59e0b;
+    --rc-red    : #ef4444;
+    --rc-glass  : rgba(255,255,255,0.05);
+    --rc-border : rgba(255,255,255,0.10);
+  }
+
+  /* ── Hero ───────────────────────────────────────────── */
+  .rl-hero {
+    text-align: center;
+    padding: 3rem 1rem 2rem;
+    position: relative;
+  }
+  .rl-hero-title {
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--rc-indigo), var(--rc-cyan));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin: 0 0 0.6rem;
+  }
+  .rl-hero-subtitle {
+    color: rgba(255,255,255,0.65);
+    font-size: 1.05rem;
+    margin: 0 0 1.2rem;
+  }
+  .rl-mastered-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 1.1rem;
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(16,185,129,0.18), rgba(6,182,212,0.18));
+    border: 1px solid rgba(16,185,129,0.35);
+    color: #34d399;
+    font-size: 0.9rem;
+    font-weight: 600;
+    animation: popIn 0.6s cubic-bezier(0.34,1.56,0.64,1) both;
+  }
+
+  /* ── Section headings ───────────────────────────────── */
+  .rl-section-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #fff;
+    margin: 2.5rem 0 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+  .rl-section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--rc-border);
+  }
+
+  /* ── Plan Card ──────────────────────────────────────── */
+  .rl-plan-card {
+    background: var(--rc-glass);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--rc-border);
+    border-radius: 16px;
+    margin-bottom: 1.8rem;
+    overflow: hidden;
+    animation: slideUp 0.5s ease both;
+  }
+  .rl-plan-card-header {
+    padding: 1.1rem 1.4rem 0.9rem;
+    border-bottom: 1px solid var(--rc-border);
+    display: flex;
+    align-items: flex-start;
+    gap: 0.8rem;
+    flex-wrap: wrap;
+  }
+  .rl-plan-topic {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #fff;
+    flex: 1;
+    min-width: 180px;
+  }
+  .rl-subject-badge {
+    padding: 0.22rem 0.7rem;
+    border-radius: 999px;
+    background: rgba(99,102,241,0.22);
+    border: 1px solid rgba(99,102,241,0.40);
+    color: #a5b4fc;
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .rl-mistake-text {
+    width: 100%;
+    font-size: 0.83rem;
+    color: rgba(255,255,255,0.55);
+    font-style: italic;
+    margin-top: 0.25rem;
+  }
+
+  /* ── Stepper ────────────────────────────────────────── */
+  .rl-stepper {
+    display: flex;
+    align-items: center;
+    padding: 1.2rem 1.4rem 0.9rem;
+    gap: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .rl-stepper::-webkit-scrollbar { display: none; }
+  .rl-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    flex: 1;
+    min-width: 70px;
+    position: relative;
+  }
+  .rl-step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 18px;
+    left: calc(50% + 19px);
+    width: calc(100% - 38px);
+    height: 2px;
+    background: var(--rc-border);
+    z-index: 0;
+  }
+  .rl-step.done:not(:last-child)::after {
+    background: linear-gradient(90deg, var(--rc-green), rgba(16,185,129,0.35));
+  }
+  .rl-step-circle {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    position: relative;
+    z-index: 1;
+    transition: transform 0.2s;
+  }
+  .rl-step-circle.done {
+    background: linear-gradient(135deg, var(--rc-green), #059669);
+    box-shadow: 0 0 14px rgba(16,185,129,0.5);
+  }
+  .rl-step-circle.current {
+    background: linear-gradient(135deg, var(--rc-indigo), var(--rc-cyan));
+    box-shadow: 0 0 0 0 rgba(99,102,241,0.6);
+    animation: stepPulse 1.6s ease-in-out infinite;
+  }
+  .rl-step-circle.locked {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: rgba(255,255,255,0.3);
+  }
+  .rl-step-label {
+    font-size: 0.72rem;
+    text-align: center;
+    color: rgba(255,255,255,0.55);
+    line-height: 1.2;
+    max-width: 72px;
+  }
+  .rl-step.done   .rl-step-label { color: #34d399; }
+  .rl-step.current .rl-step-label { color: #a5b4fc; font-weight: 600; }
+
+  @keyframes stepPulse {
+    0%   { box-shadow: 0 0 0 0   rgba(99,102,241,0.7); }
+    70%  { box-shadow: 0 0 0 12px rgba(99,102,241,0); }
+    100% { box-shadow: 0 0 0 0   rgba(99,102,241,0); }
+  }
+
+  /* ── Step Content Area ──────────────────────────────── */
+  .rl-step-content {
+    padding: 1.2rem 1.4rem 1.4rem;
+    border-top: 1px solid var(--rc-border);
+  }
+  .rl-step-content-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #c7d2fe;
+    margin-bottom: 0.7rem;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .rl-concept-card {
+    background: rgba(99,102,241,0.08);
+    border: 1px solid rgba(99,102,241,0.2);
+    border-radius: 10px;
+    padding: 1rem 1.1rem;
+    margin-bottom: 0.9rem;
+  }
+  .rl-concept-title { font-weight: 700; color: #fff; margin-bottom: 0.35rem; font-size: 0.95rem; }
+  .rl-concept-body  { color: rgba(255,255,255,0.75); font-size: 0.87rem; line-height: 1.6; }
+  .rl-analogy {
+    margin-top: 0.6rem;
+    padding: 0.6rem 0.85rem;
+    border-left: 3px solid var(--rc-cyan);
+    background: rgba(6,182,212,0.07);
+    border-radius: 0 8px 8px 0;
+    font-size: 0.84rem;
+    color: #67e8f9;
+    font-style: italic;
+  }
+
+  /* ── MCQ Practice ───────────────────────────────────── */
+  .rl-mcq-block { margin-bottom: 1.3rem; }
+  .rl-mcq-q {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #e2e8f0;
+    margin-bottom: 0.55rem;
+  }
+  .rl-mcq-options { display: flex; flex-direction: column; gap: 0.4rem; }
+  .rl-mcq-opt {
+    padding: 0.55rem 1rem;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.04);
+    color: rgba(255,255,255,0.80);
+    font-size: 0.84rem;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.18s, border-color 0.18s, transform 0.15s;
+  }
+  .rl-mcq-opt:hover:not(.answered) {
+    background: rgba(99,102,241,0.14);
+    border-color: rgba(99,102,241,0.35);
+    transform: translateX(3px);
+  }
+  .rl-mcq-opt.correct  { background: rgba(16,185,129,0.18); border-color: rgba(16,185,129,0.5); color: #34d399; }
+  .rl-mcq-opt.wrong    { background: rgba(239,68,68,0.14);  border-color: rgba(239,68,68,0.4);  color: #fca5a5; }
+
+  /* ── Reattempt / Mastery inputs ─────────────────────── */
+  .rl-text-input, .rl-textarea {
+    width: 100%;
+    padding: 0.65rem 0.9rem;
+    border-radius: 10px;
+    border: 1px solid var(--rc-border);
+    background: rgba(255,255,255,0.05);
+    color: #e2e8f0;
+    font-size: 0.88rem;
+    outline: none;
+    transition: border-color 0.2s;
+    box-sizing: border-box;
+    margin-top: 0.4rem;
+  }
+  .rl-text-input:focus, .rl-textarea:focus {
+    border-color: var(--rc-indigo);
+    box-shadow: 0 0 0 3px rgba(99,102,241,0.15);
+  }
+  .rl-textarea { resize: vertical; min-height: 90px; }
+
+  /* ── Complete step button ───────────────────────────── */
+  .rl-complete-btn {
+    margin-top: 1rem;
+    padding: 0.6rem 1.4rem;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--rc-indigo), var(--rc-cyan));
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.9rem;
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .rl-complete-btn:hover { opacity: 0.88; transform: translateY(-2px); }
+
+  /* ── "All Done" card ────────────────────────────────── */
+  .rl-all-done {
+    text-align: center;
+    padding: 1.2rem;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #34d399;
+  }
+
+  /* ── New Plan Modal ─────────────────────────────────── */
+  .rl-modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    backdrop-filter: blur(6px);
+    z-index: 9000;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn 0.2s ease both;
+  }
+  .rl-modal-overlay.open { display: flex; }
+  .rl-modal {
+    background: #0f1929;
+    border: 1px solid rgba(99,102,241,0.3);
+    border-radius: 18px;
+    padding: 2rem;
+    width: min(480px, 92vw);
+    position: relative;
+    animation: popIn 0.35s cubic-bezier(0.34,1.56,0.64,1) both;
+  }
+  .rl-modal-title {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: #fff;
+    margin-bottom: 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .rl-modal-close {
+    position: absolute;
+    top: 1rem; right: 1.1rem;
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.45);
+    font-size: 1.3rem;
+    cursor: pointer;
+    line-height: 1;
+  }
+  .rl-modal-close:hover { color: #fff; }
+  .rl-field-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: rgba(255,255,255,0.6);
+    margin-bottom: 0.35rem;
+    display: block;
+  }
+  .rl-select {
+    width: 100%;
+    padding: 0.6rem 0.85rem;
+    border-radius: 10px;
+    border: 1px solid var(--rc-border);
+    background: rgba(255,255,255,0.06);
+    color: #e2e8f0;
+    font-size: 0.88rem;
+    outline: none;
+    margin-bottom: 1rem;
+    box-sizing: border-box;
+  }
+  .rl-select:focus { border-color: var(--rc-indigo); }
+
+  /* ── Trophy Wall ────────────────────────────────────── */
+  .rl-trophy-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+  .rl-trophy-card {
+    background: linear-gradient(135deg, rgba(16,185,129,0.10), rgba(6,182,212,0.08));
+    border: 1px solid rgba(16,185,129,0.28);
+    border-radius: 14px;
+    padding: 1.1rem 0.9rem;
+    text-align: center;
+    animation: popIn 0.5s cubic-bezier(0.34,1.56,0.64,1) both;
+    animation-delay: calc(var(--i) * 80ms);
+  }
+  .rl-trophy-emoji { font-size: 2rem; display: block; margin-bottom: 0.4rem; }
+  .rl-trophy-topic { font-size: 0.88rem; font-weight: 700; color: #fff; margin-bottom: 0.4rem; }
+  .rl-mastered-badge {
+    display: inline-block;
+    padding: 0.18rem 0.65rem;
+    border-radius: 999px;
+    background: rgba(16,185,129,0.2);
+    border: 1px solid rgba(16,185,129,0.4);
+    color: #34d399;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+  .rl-trophy-empty {
+    text-align: center;
+    padding: 2rem 1rem;
+    color: rgba(255,255,255,0.35);
+    font-size: 0.9rem;
+  }
+
+  /* ── Stats Bar ──────────────────────────────────────── */
+  .rl-stats-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 2.5rem;
+  }
+  .rl-stat-chip {
+    flex: 1;
+    min-width: 130px;
+    background: var(--rc-glass);
+    border: 1px solid var(--rc-border);
+    border-radius: 12px;
+    padding: 0.9rem 1.1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+  .rl-stat-icon {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+  .rl-stat-val { font-size: 1.5rem; font-weight: 800; color: #fff; line-height: 1; }
+  .rl-stat-lbl { font-size: 0.76rem; color: rgba(255,255,255,0.50); margin-top: 0.15rem; }
+
+  /* ── Nav links ──────────────────────────────────────── */
+  .rl-nav-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+    justify-content: center;
+    padding-bottom: 3rem;
+  }
+  .rl-nav-link {
+    padding: 0.6rem 1.2rem;
+    border-radius: 10px;
+    border: 1px solid var(--rc-border);
+    background: rgba(255,255,255,0.04);
+    color: rgba(255,255,255,0.7);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    transition: background 0.2s, color 0.2s, transform 0.2s;
+  }
+  .rl-nav-link:hover {
+    background: rgba(99,102,241,0.14);
+    color: #fff;
+    transform: translateY(-2px);
+  }
+
+  /* ── Animations ─────────────────────────────────────── */
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.85); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(22px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  /* ── Responsive tweaks ──────────────────────────────── */
+  @media (max-width: 520px) {
+    .rl-stepper { padding: 0.9rem 0.8rem 0.7rem; }
+    .rl-step-label { font-size: 0.65rem; max-width: 56px; }
+    .rl-plan-card-header { padding: 0.9rem 1rem 0.7rem; }
+    .rl-step-content { padding: 1rem; }
+  }
+</style>
+
+{# ────────────────────────────────────────────────────────
+   SECTION 1 — Hero Header
+   ──────────────────────────────────────────────────────── #}
+<div class="rl-hero">
+  <h1 class="rl-hero-title">🔄 Failure → Recovery Engine</h1>
+  <p class="rl-hero-subtitle">
+    Wrong answers are not failures. They are detours. Let's navigate back!
+  </p>
+  <span class="rl-mastered-pill">
+    🌸 {{ mastered_plans | length }} topic{{ 's' if mastered_plans | length != 1 else '' }} recovered so far
+  </span>
+</div>
+
+{# ────────────────────────────────────────────────────────
+   SECTION 5 — Recovery Stats (shown near the top for
+   quick context, before the heavy plan cards)
+   ──────────────────────────────────────────────────────── #}
+<div class="rl-stats-bar">
+
+  <div class="rl-stat-chip">
+    <div class="rl-stat-icon" style="background:rgba(99,102,241,0.18);">
+      <i class="fa-solid fa-rotate" style="color:#818cf8;"></i>
+    </div>
+    <div>
+      <div class="rl-stat-val">{{ active_plans | length }}</div>
+      <div class="rl-stat-lbl">Active Plans</div>
+    </div>
+  </div>
+
+  <div class="rl-stat-chip">
+    <div class="rl-stat-icon" style="background:rgba(16,185,129,0.18);">
+      <i class="fa-solid fa-circle-check" style="color:#34d399;"></i>
+    </div>
+    <div>
+      <div class="rl-stat-val">{{ mastered_plans | length }}</div>
+      <div class="rl-stat-lbl">Mastered Plans</div>
+    </div>
+  </div>
+
+  <div class="rl-stat-chip">
+    <div class="rl-stat-icon" style="background:rgba(245,158,11,0.18);">
+      <i class="fa-solid fa-seedling" style="color:#fcd34d;"></i>
+    </div>
+    <div>
+      <div class="rl-stat-val">
+        {% if garden %}{{ garden.flowers_earned if garden.flowers_earned is defined else garden.get('flowers_earned', 0) }}{% else %}0{% endif %}
+      </div>
+      <div class="rl-stat-lbl">Garden Flowers</div>
+    </div>
+  </div>
+
+</div>
+
+{# ────────────────────────────────────────────────────────
+   "New Plan" trigger button
+   ──────────────────────────────────────────────────────── #}
+<div style="display:flex; justify-content:flex-end; margin-bottom:0.5rem;">
+  <button id="openNewPlanModal" class="rl-complete-btn" style="background:linear-gradient(135deg,#6366f1,#06b6d4);">
+    <i class="fa-solid fa-plus"></i> Start a New Recovery Plan
+  </button>
+</div>
+
+{# ────────────────────────────────────────────────────────
+   SECTION 2 — Active Recovery Plans
+   ──────────────────────────────────────────────────────── #}
+<div class="rl-section-title">
+  <i class="fa-solid fa-rotate" style="color:#818cf8;"></i>
+  Active Recovery Plans
+</div>
+
+{% if active_plans %}
+  {% for plan in active_plans %}
+
+    {# ── Determine current step via namespace ── #}
+    {% set ns = namespace(current_step=1) %}
+    {% if plan.step1_done %}
+      {% set ns.current_step = 2 %}
+    {% endif %}
+    {% if plan.step1_done and plan.step2_done %}
+      {% set ns.current_step = 3 %}
+    {% endif %}
+    {% if plan.step1_done and plan.step2_done and plan.step3_done %}
+      {% set ns.current_step = 4 %}
+    {% endif %}
+    {% if plan.step1_done and plan.step2_done and plan.step3_done and plan.step4_done %}
+      {% set ns.current_step = 5 %}
+    {% endif %}
+
+    {# ── Determine if recovery_concepts is available ── #}
+    {% set has_concepts = plan.topic in recovery_concepts %}
+    {% if has_concepts %}
+      {% set concept = recovery_concepts[plan.topic] %}
+    {% endif %}
+
+    <div class="rl-plan-card" style="animation-delay:{{ loop.index0 * 100 }}ms;">
+
+      {# Card Header #}
+      <div class="rl-plan-card-header">
+        <div style="display:flex; flex-direction:column; flex:1; gap:0.3rem;">
+          <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+            <span class="rl-plan-topic">{{ plan.topic }}</span>
+            <span class="rl-subject-badge">
+              <i class="fa-solid fa-tag" style="font-size:0.7rem;"></i> {{ plan.subject_area }}
+            </span>
+          </div>
+          {% if plan.mistake_pattern %}
+            <div class="rl-mistake-text">
+              <i class="fa-solid fa-triangle-exclamation" style="color:#f59e0b; font-size:0.75rem;"></i>
+              Mistake: {{ plan.mistake_pattern }}
+            </div>
+          {% endif %}
+        </div>
+        {# Mini overall progress ring text #}
+        <div style="text-align:center; flex-shrink:0;">
+          <div style="font-size:1.3rem; font-weight:800; color:{% if ns.current_step > 4 %}#34d399{% else %}#a5b4fc{% endif %};">
+            {{ [ns.current_step - 1, 4] | min }}/4
+          </div>
+          <div style="font-size:0.7rem; color:rgba(255,255,255,0.4);">steps done</div>
+        </div>
+      </div>
+
+      {# ── 4-Step Stepper ── #}
+      <div class="rl-stepper">
+
+        {# Step 1 #}
+        {% set s1_state = 'done' if plan.step1_done else ('current' if ns.current_step == 1 else 'locked') %}
+        <div class="rl-step {{ s1_state }}">
+          <div class="rl-step-circle {{ s1_state }}">
+            {% if plan.step1_done %}<i class="fa-solid fa-check" style="color:#fff;"></i>
+            {% elif ns.current_step == 1 %}<span style="color:#fff;">🔍</span>
+            {% else %}<span>🔒</span>{% endif %}
+          </div>
+          <div class="rl-step-label">🔍 Understand</div>
+        </div>
+
+        {# Step 2 #}
+        {% set s2_state = 'done' if plan.step2_done else ('current' if ns.current_step == 2 else 'locked') %}
+        <div class="rl-step {{ s2_state }}">
+          <div class="rl-step-circle {{ s2_state }}">
+            {% if plan.step2_done %}<i class="fa-solid fa-check" style="color:#fff;"></i>
+            {% elif ns.current_step == 2 %}<span style="color:#fff;">✏️</span>
+            {% else %}<span>🔒</span>{% endif %}
+          </div>
+          <div class="rl-step-label">✏️ Practice</div>
+        </div>
+
+        {# Step 3 #}
+        {% set s3_state = 'done' if plan.step3_done else ('current' if ns.current_step == 3 else 'locked') %}
+        <div class="rl-step {{ s3_state }}">
+          <div class="rl-step-circle {{ s3_state }}">
+            {% if plan.step3_done %}<i class="fa-solid fa-check" style="color:#fff;"></i>
+            {% elif ns.current_step == 3 %}<span style="color:#fff;">🔄</span>
+            {% else %}<span>🔒</span>{% endif %}
+          </div>
+          <div class="rl-step-label">🔄 Reattempt</div>
+        </div>
+
+        {# Step 4 #}
+        {% set s4_state = 'done' if plan.step4_done else ('current' if ns.current_step == 4 else 'locked') %}
+        <div class="rl-step {{ s4_state }}">
+          <div class="rl-step-circle {{ s4_state }}">
+            {% if plan.step4_done %}<i class="fa-solid fa-check" style="color:#fff;"></i>
+            {% elif ns.current_step == 4 %}<span style="color:#fff;">🏆</span>
+            {% else %}<span>🔒</span>{% endif %}
+          </div>
+          <div class="rl-step-label">🏆 Prove Mastery</div>
+        </div>
+
+      </div>{# end stepper #}
+
+      {# ── Step Content Area ── #}
+      {% if ns.current_step <= 4 %}
+      <div class="rl-step-content">
+
+        {# ══ STEP 1: Understand ══ #}
+        {% if ns.current_step == 1 %}
+          <div class="rl-step-content-title">
+            <i class="fa-solid fa-book-open" style="color:#a5b4fc;"></i>
+            Step 1 — Understand the Concept
+          </div>
+
+          {% if has_concepts and concept.understand %}
+            <div class="rl-concept-card">
+              <div class="rl-concept-title">{{ concept.understand.title }}</div>
+              <div class="rl-concept-body">{{ concept.understand.content }}</div>
+              {% if concept.understand.analogy %}
+                <div class="rl-analogy">
+                  💡 <strong>Analogy:</strong> {{ concept.understand.analogy }}
+                </div>
+              {% endif %}
+            </div>
+          {% else %}
+            <div class="rl-concept-card">
+              <div class="rl-concept-title">📖 Review the Core Concept</div>
+              <div class="rl-concept-body">
+                Take time to read through your notes or textbook section on
+                <strong>{{ plan.topic }}</strong>. Focus on <em>why</em> you got it wrong,
+                not just <em>what</em> the correct answer is.
+                Once you feel confident you understand it, mark this step complete!
+              </div>
+            </div>
+          {% endif %}
+
+          <form action="/student/recovery" method="POST"
+                class="rl-complete-form" data-step="1">
+            <input type="hidden" name="action"   value="complete_step">
+            <input type="hidden" name="plan_id"  value="{{ plan.plan_id }}">
+            <input type="hidden" name="step"     value="1">
+            <button type="submit" class="rl-complete-btn">
+              <i class="fa-solid fa-circle-check"></i> I Understand — Complete Step 1
+            </button>
+          </form>
+
+        {# ══ STEP 2: Practice ══ #}
+        {% elif ns.current_step == 2 %}
+          <div class="rl-step-content-title">
+            <i class="fa-solid fa-pencil" style="color:#a5b4fc;"></i>
+            Step 2 — Practice Questions
+          </div>
+
+          {% if has_concepts and concept.practice_questions %}
+            {% for pq in concept.practice_questions[:3] %}
+              <div class="rl-mcq-block" id="mcq-{{ plan.plan_id }}-{{ loop.index }}">
+                <div class="rl-mcq-q">{{ loop.index }}. {{ pq.q }}</div>
+                <div class="rl-mcq-options">
+                  {% for opt in pq.options %}
+                    <button
+                      class="rl-mcq-opt"
+                      data-correct="{{ pq.ans }}"
+                      data-option="{{ opt }}"
+                      data-mcq-group="mcq-{{ plan.plan_id }}-{{ loop.index }}"
+                      onclick="handleMCQ(this)">
+                      {{ opt }}
+                    </button>
+                  {% endfor %}
+                </div>
+              </div>
+            {% endfor %}
+          {% else %}
+            <div class="rl-concept-card" style="background:rgba(245,158,11,0.07); border-color:rgba(245,158,11,0.2);">
+              <div class="rl-concept-body">
+                ✏️ No auto-generated practice questions available for <strong>{{ plan.topic }}</strong> right now.
+                Try solving 2–3 related exercises from your textbook or ask Pulse for a quick quiz!
+              </div>
+            </div>
+          {% endif %}
+
+          <form action="/student/recovery" method="POST"
+                class="rl-complete-form" data-step="2">
+            <input type="hidden" name="action"   value="complete_step">
+            <input type="hidden" name="plan_id"  value="{{ plan.plan_id }}">
+            <input type="hidden" name="step"     value="2">
+            <button type="submit" class="rl-complete-btn">
+              <i class="fa-solid fa-circle-check"></i> Practice Done — Complete Step 2
+            </button>
+          </form>
+
+        {# ══ STEP 3: Reattempt ══ #}
+        {% elif ns.current_step == 3 %}
+          <div class="rl-step-content-title">
+            <i class="fa-solid fa-rotate-right" style="color:#a5b4fc;"></i>
+            Step 3 — Reattempt the Challenge
+          </div>
+
+          {% if has_concepts and concept.reattempt %}
+            <div class="rl-concept-card" style="background:rgba(6,182,212,0.07); border-color:rgba(6,182,212,0.22);">
+              <div class="rl-concept-title" style="color:#67e8f9;">
+                <i class="fa-solid fa-flask"></i> Challenge
+              </div>
+              <div class="rl-concept-body">{{ concept.reattempt }}</div>
+            </div>
+          {% else %}
+            <div class="rl-concept-card" style="background:rgba(6,182,212,0.07); border-color:rgba(6,182,212,0.22);">
+              <div class="rl-concept-body">
+                🔄 Revisit the original question or a similar one on <strong>{{ plan.topic }}</strong>.
+                Write your answer below before marking complete.
+              </div>
+            </div>
+          {% endif %}
+
+          <form action="/student/recovery" method="POST"
+                class="rl-complete-form" data-step="3">
+            <input type="hidden" name="action"   value="complete_step">
+            <input type="hidden" name="plan_id"  value="{{ plan.plan_id }}">
+            <input type="hidden" name="step"     value="3">
+            <input type="text"
+                   name="reattempt_answer"
+                   class="rl-text-input"
+                   placeholder="Type your answer here…"
+                   autocomplete="off">
+            <br>
+            <button type="submit" class="rl-complete-btn">
+              <i class="fa-solid fa-circle-check"></i> Submitted — Complete Step 3
+            </button>
+          </form>
+
+        {# ══ STEP 4: Prove Mastery ══ #}
+        {% elif ns.current_step == 4 %}
+          <div class="rl-step-content-title">
+            <i class="fa-solid fa-trophy" style="color:#fcd34d;"></i>
+            Step 4 — Prove Your Mastery 🏆
+          </div>
+
+          {% if has_concepts and concept.mastery_proof %}
+            <div class="rl-concept-card" style="background:rgba(245,158,11,0.07); border-color:rgba(245,158,11,0.25);">
+              <div class="rl-concept-title" style="color:#fcd34d;">
+                <i class="fa-solid fa-star"></i> Final Challenge
+              </div>
+              <div class="rl-concept-body">{{ concept.mastery_proof }}</div>
+            </div>
+          {% else %}
+            <div class="rl-concept-card" style="background:rgba(245,158,11,0.07); border-color:rgba(245,158,11,0.25);">
+              <div class="rl-concept-body">
+                🏆 In your own words, explain <strong>{{ plan.topic }}</strong> as if you were
+                teaching it to a classmate who made the same mistake you did.
+                Be specific — include the key rule and a simple example.
+              </div>
+            </div>
+          {% endif %}
+
+          <form action="/student/recovery" method="POST"
+                class="rl-complete-form" data-step="4">
+            <input type="hidden" name="action"   value="complete_step">
+            <input type="hidden" name="plan_id"  value="{{ plan.plan_id }}">
+            <input type="hidden" name="step"     value="4">
+            <textarea name="mastery_explanation"
+                      class="rl-textarea"
+                      placeholder="Write your mastery explanation here — be thorough! 🌟"></textarea>
+            <br>
+            <button type="submit" class="rl-complete-btn"
+                    style="background:linear-gradient(135deg,#f59e0b,#10b981);">
+              <i class="fa-solid fa-trophy"></i> Prove Mastery — Complete Step 4
+            </button>
+          </form>
+        {% endif %}
+
+      </div>{# end step-content #}
+
+      {% else %}
+        {# All 4 steps done — celebration inline #}
+        <div class="rl-all-done">
+          🎉 All steps complete! This plan is awaiting mastery status. Keep it up!
+        </div>
+      {% endif %}
+
+    </div>{# end plan card #}
+  {% endfor %}
+
+{% else %}
+  <div style="text-align:center; padding:3rem 1rem; color:rgba(255,255,255,0.40);">
+    <i class="fa-solid fa-clipboard-check" style="font-size:2.5rem; margin-bottom:0.8rem; display:block;"></i>
+    <p style="font-size:1rem; margin:0;">No active recovery plans right now. Nice work! 🎉<br>
+    If you hit a stumbling block, tap <strong>Start a New Recovery Plan</strong> above.</p>
+  </div>
+{% endif %}
+
+{# ────────────────────────────────────────────────────────
+   SECTION 4 — Mastered Plans Trophy Wall
+   ──────────────────────────────────────────────────────── #}
+<div class="rl-section-title">
+  <i class="fa-solid fa-trophy" style="color:#fcd34d;"></i>
+  Mastered Plans — Trophy Wall
+</div>
+
+{% if mastered_plans %}
+  <div class="rl-trophy-grid">
+    {% for mp in mastered_plans %}
+      <div class="rl-trophy-card" style="--i:{{ loop.index0 }};">
+        <span class="rl-trophy-emoji">🌸</span>
+        <div class="rl-trophy-topic">{{ mp.topic }}</div>
+        <div style="font-size:0.75rem; color:rgba(255,255,255,0.45); margin-bottom:0.4rem;">{{ mp.subject_area }}</div>
+        <span class="rl-mastered-badge">MASTERED</span>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="rl-trophy-empty">
+    <i class="fa-regular fa-star" style="font-size:2rem; display:block; margin-bottom:0.5rem;"></i>
+    Your trophy wall is waiting for its first bloom. 🌸<br>
+    Complete a recovery plan to earn your first badge!
+  </div>
+{% endif %}
+
+{# ────────────────────────────────────────────────────────
+   SECTION 6 — Navigation links
+   ──────────────────────────────────────────────────────── #}
+<div class="rl-nav-links">
+  <a href="/student/compass" class="rl-nav-link">
+    <i class="fa-solid fa-arrow-left"></i> Back to Compass
+  </a>
+  <a href="/student/garden" class="rl-nav-link" style="color:#34d399; border-color:rgba(16,185,129,0.3);">
+    <i class="fa-solid fa-seedling"></i> View Garden
+  </a>
+</div>
+
+{# ────────────────────────────────────────────────────────
+   SECTION 3 — New Plan Modal
+   ──────────────────────────────────────────────────────── #}
+<div id="newPlanModal" class="rl-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="rl-modal">
+    <button class="rl-modal-close" id="closeNewPlanModal" aria-label="Close">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <div class="rl-modal-title" id="modalTitle">
+      <i class="fa-solid fa-plus-circle" style="color:#6366f1;"></i>
+      Start a New Recovery Plan
+    </div>
+
+    <form action="/student/recovery" method="POST" id="newPlanForm">
+      <input type="hidden" name="action" value="new_plan">
+
+      {# Topic selector #}
+      <label class="rl-field-label" for="newPlanTopic">
+        <i class="fa-solid fa-book"></i> Topic
+      </label>
+      <select name="topic" id="newPlanTopic" class="rl-select" required>
+        <option value="" disabled selected>— select a topic —</option>
+        {% if weak_topics %}
+          {% for topic_name, subj in weak_topics %}
+            <option value="{{ topic_name }}">{{ topic_name }} ({{ subj }})</option>
+          {% endfor %}
+        {% else %}
+          <option value="Custom Topic">Custom Topic</option>
+        {% endif %}
+      </select>
+
+      {# Subject area #}
+      <label class="rl-field-label" for="newPlanSubject">
+        <i class="fa-solid fa-graduation-cap"></i> Subject Area
+      </label>
+      <select name="subject_area" id="newPlanSubject" class="rl-select" required>
+        <option value="" disabled selected>— select a subject —</option>
+        {% set seen_subjects = namespace(subjects=[]) %}
+        {% if weak_topics %}
+          {% for _, subj in weak_topics %}
+            {% if subj not in seen_subjects.subjects %}
+              {% set seen_subjects.subjects = seen_subjects.subjects + [subj] %}
+              <option value="{{ subj }}">{{ subj }}</option>
+            {% endif %}
+          {% endfor %}
+        {% endif %}
+        <option value="DBMS">DBMS</option>
+        <option value="SQL">SQL</option>
+        <option value="Data Modelling">Data Modelling</option>
+        <option value="Transactions">Transactions</option>
+        <option value="Other">Other</option>
+      </select>
+
+      {# Mistake pattern #}
+      <label class="rl-field-label" for="newPlanMistake">
+        <i class="fa-solid fa-triangle-exclamation"></i> Describe Your Mistake Pattern
+      </label>
+      <textarea
+        name="mistake_pattern"
+        id="newPlanMistake"
+        class="rl-textarea"
+        placeholder="What did you get wrong? e.g. Confused LEFT JOIN with INNER JOIN"
+        required></textarea>
+
+      <div style="display:flex; gap:0.75rem; margin-top:1.2rem; justify-content:flex-end;">
+        <button type="button" id="cancelNewPlan"
+                style="padding:0.55rem 1.1rem; border-radius:9px; border:1px solid rgba(255,255,255,0.15); background:transparent; color:rgba(255,255,255,0.6); cursor:pointer; font-size:0.88rem;">
+          Cancel
+        </button>
+        <button type="submit" class="rl-complete-btn" style="margin-top:0;">
+          <i class="fa-solid fa-rocket"></i> Launch Recovery Plan
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+
+{% block scripts %}
+<script>
+/* ============================================================
+   Recovery Lab — Page JavaScript
+   ============================================================ */
+
+/* ── 1. MCQ Practice Handler ─────────────────────────────── */
+function handleMCQ(btn) {
+  const group    = btn.dataset.mcqGroup;
+  const correct  = btn.dataset.correct;
+  const chosen   = btn.dataset.option;
+
+  /* Find all buttons in this question group */
+  const allOpts = document.querySelectorAll(
+    `[data-mcq-group="${group}"]`
+  );
+
+  /* Prevent re-answering */
+  if ([...allOpts].some(b => b.classList.contains('answered'))) return;
+
+  allOpts.forEach(b => {
+    b.classList.add('answered');
+    b.style.pointerEvents = 'none';
+
+    if (b.dataset.option === correct) {
+      b.classList.add('correct');
+      b.innerHTML = '✅ ' + b.textContent.trim();
+    }
+  });
+
+  if (chosen !== correct) {
+    btn.classList.add('wrong');
+    btn.innerHTML = '❌ ' + btn.textContent.replace('✅ ', '').trim();
+  }
+}
+
+/* ── 2. Step Completion Confirm Dialog ───────────────────── */
+document.querySelectorAll('.rl-complete-form').forEach(form => {
+  form.addEventListener('submit', function (e) {
+    const step = this.dataset.step;
+    const labels = {
+      '1': 'Mark "Understand" complete',
+      '2': 'Mark "Practice" complete',
+      '3': 'Submit your reattempt answer',
+      '4': 'Submit your Mastery proof',
+    };
+    const msg = (labels[step] || 'Complete this step') +
+                '?\n\nThis action cannot be undone — you\'ll move to the next step.';
+    if (!confirm(msg)) { e.preventDefault(); }
+  });
+});
+
+/* ── 3. New Plan Modal Open / Close ──────────────────────── */
+const newPlanModal   = document.getElementById('newPlanModal');
+const openModalBtn   = document.getElementById('openNewPlanModal');
+const closeModalBtn  = document.getElementById('closeNewPlanModal');
+const cancelPlanBtn  = document.getElementById('cancelNewPlan');
+
+function openModal() {
+  newPlanModal.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal() {
+  newPlanModal.classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+openModalBtn  && openModalBtn.addEventListener('click',  openModal);
+closeModalBtn && closeModalBtn.addEventListener('click', closeModal);
+cancelPlanBtn && cancelPlanBtn.addEventListener('click', closeModal);
+
+/* Close on backdrop click */
+newPlanModal && newPlanModal.addEventListener('click', function (e) {
+  if (e.target === newPlanModal) closeModal();
+});
+
+/* Close on Escape key */
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') closeModal();
+});
+
+/* ── 4. Auto-fill subject when topic is selected ─────────── */
+const topicSelect   = document.getElementById('newPlanTopic');
+const subjectSelect = document.getElementById('newPlanSubject');
+
+const topicSubjectMap = {
+  {% if weak_topics %}
+    {% for topic_name, subj in weak_topics %}
+    {{ topic_name | tojson }}: {{ subj | tojson }},
+    {% endfor %}
+  {% endif %}
+};
+
+if (topicSelect && subjectSelect) {
+  topicSelect.addEventListener('change', function () {
+    const mapped = topicSubjectMap[this.value];
+    if (mapped) {
+      /* Select the matching option if it exists */
+      const opts = [...subjectSelect.options];
+      const match = opts.find(o => o.value === mapped);
+      if (match) subjectSelect.value = mapped;
+    }
+  });
+}
+
+/* ── 5. Animate mastered plan cards on entry ─────────────── */
+document.querySelectorAll('.rl-trophy-card').forEach((card, idx) => {
+  card.style.animationDelay = (idx * 80) + 'ms';
+  card.style.animationFillMode = 'both';
+});
+
+/* ── 6. Stepper transition highlight on load ─────────────── */
+document.querySelectorAll('.rl-step.current .rl-step-circle').forEach(circle => {
+  circle.style.animation = 'stepPulse 1.6s ease-in-out infinite';
+});
+
+/* ── 7. Plan card entrance animation stagger ─────────────── */
+document.querySelectorAll('.rl-plan-card').forEach((card, idx) => {
+  card.style.animationDelay = (idx * 110) + 'ms';
+  card.style.animationFillMode = 'both';
+});
+</script>
+{% endblock %}

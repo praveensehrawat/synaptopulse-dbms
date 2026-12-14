@@ -1,0 +1,870 @@
+{% extends 'base.html' %}
+{% block title %}Learning Compass — SynaptoPulse{% endblock %}
+
+{% block content %}
+<style>
+  /* ── Compass Page Global ── */
+  .compass-page { padding: 2rem 1.5rem 4rem; max-width: 1200px; margin: 0 auto; }
+
+  /* ── Hero ── */
+  .hero-pill {
+    display: inline-flex; align-items: center; gap: .4rem;
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15);
+    border-radius: 999px; padding: .3rem .85rem; font-size: .78rem;
+    color: rgba(255,255,255,.85); backdrop-filter: blur(8px);
+  }
+
+  /* ── Compass Rose ── */
+  .compass-rose-wrapper {
+    display: flex; flex-direction: column; align-items: center;
+    margin: 2.5rem 0 3rem; position: relative;
+  }
+  .compass-rose {
+    display: grid;
+    grid-template-columns: 1fr 160px 1fr;
+    grid-template-rows:    1fr 160px 1fr;
+    gap: 0; width: 540px; max-width: 96vw; position: relative;
+  }
+  /* direction connector lines */
+  .compass-rose::before {
+    content: '';
+    position: absolute; inset: 0;
+    background:
+      linear-gradient(to right, transparent calc(50% - 1px), rgba(99,102,241,.3) calc(50% - 1px), rgba(99,102,241,.3) calc(50% + 1px), transparent calc(50% + 1px)),
+      linear-gradient(to bottom, transparent calc(50% - 1px), rgba(99,102,241,.3) calc(50% - 1px), rgba(99,102,241,.3) calc(50% + 1px), transparent calc(50% + 1px));
+    pointer-events: none; z-index: 0;
+  }
+  .compass-center {
+    grid-column: 2; grid-row: 2;
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; z-index: 2;
+    width: 160px; height: 160px;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, #6366f1, #06b6d4, #10b981, #f59e0b, #6366f1);
+    box-shadow: 0 0 40px rgba(99,102,241,.6), 0 0 80px rgba(6,182,212,.3);
+    animation: compassPulse 3s ease-in-out infinite, needleSpin 1.2s cubic-bezier(.17,.67,.36,1.2) forwards;
+    cursor: default;
+  }
+  .compass-center-inner {
+    width: 132px; height: 132px; border-radius: 50%;
+    background: #0f0f1a; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: .2rem;
+  }
+  .compass-center-inner span { font-size: .65rem; color: rgba(255,255,255,.5); letter-spacing: .08em; text-transform: uppercase; }
+  .compass-center-inner strong { font-size: .8rem; color: #fff; letter-spacing: .04em; }
+
+  @keyframes compassPulse {
+    0%,100% { box-shadow: 0 0 40px rgba(99,102,241,.6), 0 0 80px rgba(6,182,212,.3); }
+    50%      { box-shadow: 0 0 60px rgba(99,102,241,.9), 0 0 120px rgba(6,182,212,.5); }
+  }
+  @keyframes needleSpin {
+    from { transform: rotate(-60deg) scale(.6); opacity: 0; }
+    to   { transform: rotate(0deg)   scale(1);  opacity: 1; }
+  }
+
+  /* direction cards */
+  .dir-card {
+    z-index: 1; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; padding: 1rem .75rem; cursor: pointer;
+    background: rgba(255,255,255,.05); backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,.1);
+    transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+    text-decoration: none; color: inherit;
+  }
+  .dir-card:hover, .dir-card.active {
+    transform: scale(1.06);
+    box-shadow: 0 0 28px var(--dir-glow, rgba(99,102,241,.5));
+    border-color: var(--dir-color, #6366f1);
+    color: inherit;
+  }
+  .dir-top    { grid-column: 2; grid-row: 1; border-radius: 16px 16px 0 0; --dir-color:#f59e0b; --dir-glow:rgba(245,158,11,.45); }
+  .dir-bottom { grid-column: 2; grid-row: 3; border-radius: 0 0 16px 16px; --dir-color:#06b6d4; --dir-glow:rgba(6,182,212,.45); }
+  .dir-left   { grid-column: 1; grid-row: 2; border-radius: 16px 0 0 16px; --dir-color:#6366f1; --dir-glow:rgba(99,102,241,.45); }
+  .dir-right  { grid-column: 3; grid-row: 2; border-radius: 0 16px 16px 0; --dir-color:#10b981; --dir-glow:rgba(16,185,129,.45); }
+
+  .dir-card .dir-emoji { font-size: 1.6rem; margin-bottom: .3rem; }
+  .dir-card .dir-label { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; opacity: .7; margin-bottom: .25rem; }
+  .dir-card .dir-pct   { font-size: 1.6rem; font-weight: 800; line-height: 1; }
+  .dir-card .dir-count { font-size: .7rem; opacity: .55; margin-top: .15rem; }
+
+  /* corner fillers */
+  .rose-corner { background: transparent; }
+
+  /* ── Detail Grid ── */
+  .detail-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 1.25rem; margin-bottom: 3rem;
+  }
+  @media(max-width:700px){ .detail-grid { grid-template-columns: 1fr; } }
+
+  .detail-card {
+    background: rgba(255,255,255,.05); backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,.1); border-radius: 16px;
+    padding: 1.5rem; display: flex; flex-direction: column; gap: .85rem;
+    transition: border-color .3s, box-shadow .3s;
+  }
+  .detail-card:hover { border-color: var(--dc-color, rgba(255,255,255,.2)); box-shadow: 0 0 24px var(--dc-glow, rgba(0,0,0,.2)); }
+  .detail-card.dc-master  { --dc-color:#f59e0b; --dc-glow:rgba(245,158,11,.2); }
+  .detail-card.dc-revise  { --dc-color:#06b6d4; --dc-glow:rgba(6,182,212,.2); }
+  .detail-card.dc-explore { --dc-color:#6366f1; --dc-glow:rgba(99,102,241,.2); }
+  .detail-card.dc-create  { --dc-color:#10b981; --dc-glow:rgba(16,185,129,.2); }
+
+  .detail-card-header { display: flex; align-items: center; gap: .75rem; }
+  .detail-card-emoji  { font-size: 2rem; }
+  .detail-card-title  { font-size: 1.1rem; font-weight: 700; }
+  .detail-card-desc   { font-size: .85rem; color: rgba(255,255,255,.65); line-height: 1.55; }
+
+  .topic-pills { display: flex; flex-wrap: wrap; gap: .45rem; }
+  .topic-pill  {
+    font-size: .72rem; font-weight: 600; padding: .22rem .65rem;
+    border-radius: 999px; border: 1px solid; backdrop-filter: blur(6px);
+  }
+  .pill-mastered { background: rgba(16,185,129,.15); border-color: rgba(16,185,129,.4); color: #6ee7b7; }
+  .pill-learning { background: rgba(99,102,241,.15); border-color: rgba(99,102,241,.4); color: #a5b4fc; }
+  .pill-weak     { background: rgba(239,68,68,.15);  border-color: rgba(239,68,68,.4);  color: #fca5a5; }
+  .pill-new      { background: rgba(245,158,11,.15); border-color: rgba(245,158,11,.4); color: #fcd34d; }
+
+  .cta-btn {
+    display: inline-flex; align-items: center; gap: .45rem;
+    padding: .55rem 1.2rem; border-radius: 10px; font-size: .82rem; font-weight: 600;
+    text-decoration: none; border: none; cursor: pointer; transition: opacity .2s, transform .2s;
+  }
+  .cta-btn:hover { opacity: .88; transform: translateY(-1px); }
+  .btn-amber  { background: linear-gradient(135deg,#f59e0b,#d97706); color: #fff; }
+  .btn-cyan   { background: linear-gradient(135deg,#06b6d4,#0891b2); color: #fff; }
+  .btn-indigo { background: linear-gradient(135deg,#6366f1,#4f46e5); color: #fff; }
+  .btn-green  { background: linear-gradient(135deg,#10b981,#059669); color: #fff; }
+
+  /* ── Three Futures ── */
+  .futures-row {
+    display: grid; grid-template-columns: repeat(3,1fr);
+    gap: 1.15rem; margin-bottom: 3rem;
+  }
+  @media(max-width:750px){ .futures-row { grid-template-columns: 1fr; } }
+
+  .future-card {
+    background: rgba(255,255,255,.05); backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,.08); border-radius: 16px;
+    padding: 1.4rem; display: flex; flex-direction: column; gap: .8rem;
+    border-left-width: 3px; border-left-style: solid;
+    transition: transform .25s, box-shadow .25s;
+  }
+  .future-card:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(0,0,0,.3); }
+  .future-card.fc-strengthen { border-left-color: #f59e0b; }
+  .future-card.fc-explore    { border-left-color: #6366f1; }
+  .future-card.fc-apply      { border-left-color: #10b981; }
+
+  .future-badge {
+    font-size: .7rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .08em; padding: .2rem .6rem; border-radius: 999px;
+    display: inline-block; width: fit-content;
+  }
+  .fb-amber  { background: rgba(245,158,11,.2); color: #fbbf24; }
+  .fb-indigo { background: rgba(99,102,241,.2); color: #818cf8; }
+  .fb-green  { background: rgba(16,185,129,.2); color: #34d399; }
+
+  .future-title { font-size: 1.05rem; font-weight: 700; }
+  .future-desc  { font-size: .82rem; color: rgba(255,255,255,.6); line-height: 1.55; flex: 1; }
+
+  /* ── Learning Modes ── */
+  .modes-scroll {
+    display: flex; gap: 1rem; overflow-x: auto; padding-bottom: 1rem;
+    scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
+    margin-bottom: 3rem;
+  }
+  .modes-scroll::-webkit-scrollbar { height: 4px; }
+  .modes-scroll::-webkit-scrollbar-track { background: rgba(255,255,255,.05); border-radius: 4px; }
+  .modes-scroll::-webkit-scrollbar-thumb { background: rgba(99,102,241,.4); border-radius: 4px; }
+
+  .mode-card {
+    flex: 0 0 220px; scroll-snap-align: start;
+    background: rgba(255,255,255,.05); backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,.08); border-radius: 14px;
+    padding: 1.2rem; cursor: pointer;
+    border-left-width: 3px; border-left-style: solid;
+    transition: transform .2s, box-shadow .2s, border-color .2s;
+    position: relative;
+  }
+  .mode-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+  .mode-card.mode-selected {
+    border-color: var(--mc-color, #6366f1) !important;
+    background: rgba(255,255,255,.1);
+    box-shadow: 0 0 20px var(--mc-glow, rgba(99,102,241,.3));
+  }
+  .mode-emoji  { font-size: 1.8rem; margin-bottom: .4rem; }
+  .mode-label  { font-size: .9rem; font-weight: 700; margin-bottom: .3rem; }
+  .mode-time   {
+    font-size: .68rem; font-weight: 700; padding: .15rem .5rem; border-radius: 999px;
+    display: inline-block; margin-bottom: .5rem;
+    background: rgba(255,255,255,.1); color: rgba(255,255,255,.7);
+  }
+  .mode-desc   { font-size: .78rem; color: rgba(255,255,255,.55); line-height: 1.5; }
+  .mode-selected-badge {
+    position: absolute; top: .7rem; right: .7rem;
+    background: linear-gradient(135deg,#10b981,#059669);
+    color: #fff; font-size: .65rem; font-weight: 700;
+    padding: .15rem .45rem; border-radius: 999px;
+    display: none;
+  }
+  .mode-card.mode-selected .mode-selected-badge { display: block; }
+
+  /* ── Garden Preview ── */
+  .garden-preview {
+    background: rgba(255,255,255,.04); backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,.08); border-radius: 16px;
+    padding: 1.4rem 2rem; display: flex; align-items: center;
+    flex-wrap: wrap; gap: 1.2rem; justify-content: space-between;
+  }
+  .garden-stat { display: flex; align-items: center; gap: .5rem; font-size: .92rem; }
+  .garden-stat-num { font-size: 1.1rem; font-weight: 700; }
+  .garden-link {
+    font-size: .82rem; font-weight: 600; color: #a5b4fc;
+    text-decoration: none; display: flex; align-items: center; gap: .35rem;
+    padding: .45rem 1rem; border: 1px solid rgba(99,102,241,.35);
+    border-radius: 10px; transition: background .2s;
+  }
+  .garden-link:hover { background: rgba(99,102,241,.15); color: #c7d2fe; }
+
+  /* ── Section Titles ── */
+  .section-label {
+    font-size: .7rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .1em; color: rgba(255,255,255,.4); margin-bottom: .4rem;
+  }
+  .section-title {
+    font-size: 1.45rem; font-weight: 800; margin-bottom: 1.3rem;
+    background: linear-gradient(90deg, #fff 60%, rgba(255,255,255,.5));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+
+  /* ── Counter animation ── */
+  .pct-counter { display: inline-block; }
+
+  /* ── Floating orb decorations ── */
+  .orb {
+    position: fixed; border-radius: 50%; filter: blur(80px);
+    pointer-events: none; z-index: -1; opacity: .18;
+  }
+  .orb-1 { width: 420px; height: 420px; background: #6366f1; top: -80px; left: -100px; }
+  .orb-2 { width: 300px; height: 300px; background: #06b6d4; bottom: 10%; right: -80px; }
+  .orb-3 { width: 220px; height: 220px; background: #f59e0b; top: 40%; left: 30%; }
+</style>
+
+<!-- Floating orbs -->
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<div class="compass-page">
+
+  {# ══════════════════════════════════════════════
+     SECTION 1 — HERO HEADER
+  ══════════════════════════════════════════════ #}
+  <div style="text-align:center; margin-bottom:2.5rem;">
+    <div style="display:flex; align-items:center; justify-content:center; gap:.75rem; margin-bottom:1.2rem; flex-wrap:wrap;">
+      {% if streak %}
+      <span class="hero-pill">
+        <i class="fas fa-fire" style="color:#f59e0b;"></i>
+        {{ streak.current_streak }} day streak
+        {% if streak.max_streak %}<span style="opacity:.5">/ {{ streak.max_streak }} best</span>{% endif %}
+      </span>
+      {% endif %}
+      {% if garden %}
+      <span class="hero-pill">
+        <i class="fas fa-seedling" style="color:#10b981;"></i>
+        {{ garden.total_xp | default(0) }} Garden XP
+      </span>
+      {% endif %}
+      <span class="hero-pill">
+        <i class="fas fa-compass" style="color:#06b6d4;"></i>
+        Learning Compass
+      </span>
+    </div>
+
+    <h1 style="font-size:clamp(1.8rem,5vw,2.8rem); font-weight:900; margin:0 0 .6rem;
+               background:linear-gradient(135deg,#fff 30%,#a5b4fc 70%,#67e8f9);
+               -webkit-background-clip:text; -webkit-text-fill-color:transparent; line-height:1.15;">
+      🧭 Your Learning Compass
+    </h1>
+    <p style="color:rgba(255,255,255,.6); font-size:1rem; max-width:480px; margin:0 auto; line-height:1.6;">
+      Based on where you are, here are your next possible moves.
+    </p>
+  </div>
+
+
+  {# ══════════════════════════════════════════════
+     SECTION 2 — COMPASS ROSE WIDGET
+  ══════════════════════════════════════════════ #}
+  <div class="compass-rose-wrapper">
+    <!-- Cardinal labels -->
+    <div style="position:absolute; top:-1.8rem; font-size:.65rem; font-weight:700; text-transform:uppercase;
+                letter-spacing:.1em; color:rgba(255,255,255,.35); display:flex; gap:3px; align-items:center;">
+      <i class="fas fa-arrow-up" style="font-size:.55rem;"></i> NORTH · MASTER
+    </div>
+
+    <div class="compass-rose" id="compassRose">
+      <!-- Row 1 -->
+      <div class="rose-corner"></div>
+
+      <!-- NORTH — Master -->
+      <a class="dir-card dir-top" data-dir="master" href="#detail-master"
+         style="text-align:center;" onclick="activateDir(event,'master')">
+        <div class="dir-emoji">🏆</div>
+        <div class="dir-label">Master</div>
+        <div class="dir-pct" style="color:#f59e0b;">
+          <span class="pct-counter" data-target="{{ compass.master.pct | default(0) }}">0</span>%
+        </div>
+        <div class="dir-count">{{ compass.master.count | default(0) }} topics</div>
+      </a>
+
+      <div class="rose-corner"></div>
+
+      <!-- WEST — Explore -->
+      <a class="dir-card dir-left" data-dir="explore" href="#detail-explore"
+         onclick="activateDir(event,'explore')">
+        <div style="text-align:center;">
+          <div class="dir-emoji">🚀</div>
+          <div class="dir-label">Explore</div>
+          <div class="dir-pct" style="color:#6366f1;">
+            <span class="pct-counter" data-target="{{ compass.explore.pct | default(0) }}">0</span>%
+          </div>
+          <div class="dir-count">{{ compass.explore.count | default(0) }} topics</div>
+        </div>
+      </a>
+
+      <!-- CENTER -->
+      <div class="compass-center">
+        <div class="compass-center-inner">
+          <span>you are</span>
+          <strong>HERE</strong>
+          <span style="font-size:1rem; margin-top:.1rem;">🧭</span>
+        </div>
+      </div>
+
+      <!-- EAST — Practice / Create -->
+      <a class="dir-card dir-right" data-dir="create" href="#detail-create"
+         onclick="activateDir(event,'create')">
+        <div style="text-align:center;">
+          <div class="dir-emoji">⚡</div>
+          <div class="dir-label">Practice</div>
+          <div class="dir-pct" style="color:#10b981;">
+            <span class="pct-counter" data-target="{{ compass.create.pct | default(0) }}">0</span>%
+          </div>
+          <div class="dir-count">{{ compass.create.count | default(0) }} topics</div>
+        </div>
+      </a>
+
+      <div class="rose-corner"></div>
+
+      <!-- SOUTH — Revise -->
+      <a class="dir-card dir-bottom" data-dir="revise" href="#detail-revise"
+         style="text-align:center;" onclick="activateDir(event,'revise')">
+        <div class="dir-emoji">🔄</div>
+        <div class="dir-label">Revise</div>
+        <div class="dir-pct" style="color:#06b6d4;">
+          <span class="pct-counter" data-target="{{ compass.revise.pct | default(0) }}">0</span>%
+        </div>
+        <div class="dir-count">{{ compass.revise.count | default(0) }} topics</div>
+      </a>
+
+      <div class="rose-corner"></div>
+    </div>
+
+    <!-- South label -->
+    <div style="margin-top:-.4rem; font-size:.65rem; font-weight:700; text-transform:uppercase;
+                letter-spacing:.1em; color:rgba(255,255,255,.35); display:flex; gap:3px; align-items:center;">
+      <i class="fas fa-arrow-down" style="font-size:.55rem;"></i> SOUTH · REVISE
+    </div>
+  </div>
+
+
+  {# ══════════════════════════════════════════════
+     SECTION 3 — DIRECTION DETAIL CARDS (2×2)
+  ══════════════════════════════════════════════ #}
+  <div class="section-label">Direction Details</div>
+  <div class="section-title">Where each path leads you ✨</div>
+
+  <div class="detail-grid" id="detailGrid">
+
+    {# ── MASTER ── #}
+    <div class="detail-card dc-master" id="detail-master">
+      <div class="detail-card-header">
+        <span class="detail-card-emoji">🏆</span>
+        <div>
+          <div class="detail-card-title" style="color:#f59e0b;">
+            {{ compass.master.label | default('Master') }}
+          </div>
+          <div style="font-size:.72rem; color:rgba(255,255,255,.4);">
+            {{ compass.master.count | default(0) }} topics ·
+            <span style="color:#f59e0b; font-weight:700;">{{ compass.master.pct | default(0) }}%</span> of curriculum
+          </div>
+        </div>
+      </div>
+      <div class="detail-card-desc">{{ compass.master.desc | default('Topics you have already mastered — keep them sharp!') }}</div>
+      {% if compass.master.topics %}
+      <div class="topic-pills">
+        {% for row in compass.master.topics[:3] %}
+        <span class="topic-pill pill-mastered">{{ row.topic_name }}</span>
+        {% endfor %}
+        {% if compass.master.topics | length > 3 %}
+        <span class="topic-pill" style="background:rgba(255,255,255,.06); border-color:rgba(255,255,255,.15); color:rgba(255,255,255,.5);">
+          +{{ compass.master.topics | length - 3 }} more
+        </span>
+        {% endif %}
+      </div>
+      {% endif %}
+      {% if compass.master.action_url %}
+      <a href="{{ compass.master.action_url }}" class="cta-btn btn-amber" style="margin-top:.3rem; align-self:flex-start;">
+        <i class="fas fa-trophy"></i> {{ compass.master.action | default('Review Masters') }}
+      </a>
+      {% endif %}
+    </div>
+
+    {# ── REVISE ── #}
+    <div class="detail-card dc-revise" id="detail-revise">
+      <div class="detail-card-header">
+        <span class="detail-card-emoji">🔄</span>
+        <div>
+          <div class="detail-card-title" style="color:#06b6d4;">
+            {{ compass.revise.label | default('Revise') }}
+          </div>
+          <div style="font-size:.72rem; color:rgba(255,255,255,.4);">
+            {{ compass.revise.count | default(0) }} topics ·
+            <span style="color:#06b6d4; font-weight:700;">{{ compass.revise.pct | default(0) }}%</span> of curriculum
+          </div>
+        </div>
+      </div>
+      <div class="detail-card-desc">{{ compass.revise.desc | default('These topics need a refresh — revisit and reinforce your understanding.') }}</div>
+      {% if compass.revise.topics %}
+      <div class="topic-pills">
+        {% for row in compass.revise.topics[:3] %}
+        <span class="topic-pill pill-weak">{{ row.topic_name }}</span>
+        {% endfor %}
+        {% if compass.revise.topics | length > 3 %}
+        <span class="topic-pill" style="background:rgba(255,255,255,.06); border-color:rgba(255,255,255,.15); color:rgba(255,255,255,.5);">
+          +{{ compass.revise.topics | length - 3 }} more
+        </span>
+        {% endif %}
+      </div>
+      {% endif %}
+      {% if compass.revise.action_url %}
+      <a href="{{ compass.revise.action_url }}" class="cta-btn btn-cyan" style="margin-top:.3rem; align-self:flex-start;">
+        <i class="fas fa-redo"></i> {{ compass.revise.action | default('Start Revising') }}
+      </a>
+      {% endif %}
+    </div>
+
+    {# ── EXPLORE ── #}
+    <div class="detail-card dc-explore" id="detail-explore">
+      <div class="detail-card-header">
+        <span class="detail-card-emoji">🚀</span>
+        <div>
+          <div class="detail-card-title" style="color:#6366f1;">
+            {{ compass.explore.label | default('Explore') }}
+          </div>
+          <div style="font-size:.72rem; color:rgba(255,255,255,.4);">
+            {{ compass.explore.count | default(0) }} topics ·
+            <span style="color:#818cf8; font-weight:700;">{{ compass.explore.pct | default(0) }}%</span> of curriculum
+          </div>
+        </div>
+      </div>
+      <div class="detail-card-desc">{{ compass.explore.desc | default('Brand new territory — dive in and discover something exciting!') }}</div>
+      {% if compass.explore.topics %}
+      <div class="topic-pills">
+        {% for row in compass.explore.topics[:3] %}
+        <span class="topic-pill pill-new">{{ row.topic_name }}</span>
+        {% endfor %}
+        {% if compass.explore.topics | length > 3 %}
+        <span class="topic-pill" style="background:rgba(255,255,255,.06); border-color:rgba(255,255,255,.15); color:rgba(255,255,255,.5);">
+          +{{ compass.explore.topics | length - 3 }} more
+        </span>
+        {% endif %}
+      </div>
+      {% endif %}
+      {% if compass.explore.action_url %}
+      <a href="{{ compass.explore.action_url }}" class="cta-btn btn-indigo" style="margin-top:.3rem; align-self:flex-start;">
+        <i class="fas fa-rocket"></i> {{ compass.explore.action | default('Start Exploring') }}
+      </a>
+      {% endif %}
+    </div>
+
+    {# ── PRACTICE / CREATE ── #}
+    <div class="detail-card dc-create" id="detail-create">
+      <div class="detail-card-header">
+        <span class="detail-card-emoji">⚡</span>
+        <div>
+          <div class="detail-card-title" style="color:#10b981;">
+            {{ compass.create.label | default('Practice') }}
+          </div>
+          <div style="font-size:.72rem; color:rgba(255,255,255,.4);">
+            {{ compass.create.count | default(0) }} topics ·
+            <span style="color:#34d399; font-weight:700;">{{ compass.create.pct | default(0) }}%</span> of curriculum
+          </div>
+        </div>
+      </div>
+      <div class="detail-card-desc">{{ compass.create.desc | default('Apply your knowledge through practice problems and challenges.') }}</div>
+      {% if compass.create.topics %}
+      <div class="topic-pills">
+        {% for row in compass.create.topics[:3] %}
+        <span class="topic-pill pill-learning">{{ row.topic_name }}</span>
+        {% endfor %}
+        {% if compass.create.topics | length > 3 %}
+        <span class="topic-pill" style="background:rgba(255,255,255,.06); border-color:rgba(255,255,255,.15); color:rgba(255,255,255,.5);">
+          +{{ compass.create.topics | length - 3 }} more
+        </span>
+        {% endif %}
+      </div>
+      {% endif %}
+      {% if compass.create.action_url %}
+      <a href="{{ compass.create.action_url }}" class="cta-btn btn-green" style="margin-top:.3rem; align-self:flex-start;">
+        <i class="fas fa-bolt"></i> {{ compass.create.action | default('Practice Now') }}
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+
+  {# ══════════════════════════════════════════════
+     SECTION 4 — THREE FUTURES
+  ══════════════════════════════════════════════ #}
+  {% if three_futures %}
+  <div id="three-futures" style="margin-bottom:3rem;">
+    <div class="section-label">Personalised Pathways</div>
+    <div class="section-title">
+      You just practised:
+      <span style="background:linear-gradient(90deg,#f59e0b,#ef4444);
+                   -webkit-background-clip:text; -webkit-text-fill-color:transparent;">
+        {{ three_futures.topic }}
+      </span>
+    </div>
+    <p style="color:rgba(255,255,255,.5); font-size:.85rem; margin:-0.6rem 0 1.4rem;">
+      Subject: <strong style="color:rgba(255,255,255,.75);">{{ three_futures.subject }}</strong>
+      — here are three places you can go from here:
+    </p>
+
+    <div class="futures-row">
+
+      {# Strengthen #}
+      {% set s = three_futures.strengthen %}
+      {% if s %}
+      <div class="future-card fc-strengthen">
+        <span class="future-badge fb-amber">💪 {{ s.label | default('Strengthen') }}</span>
+        <div class="future-title">{{ s.title }}</div>
+        <div class="future-desc">{{ s.desc }}</div>
+        <a href="{{ s.action_url }}" class="cta-btn btn-amber" style="align-self:flex-start;">
+          <i class="fas fa-dumbbell"></i> {{ s.action_label | default('Go') }}
+        </a>
+      </div>
+      {% endif %}
+
+      {# Explore Next #}
+      {% set e = three_futures.explore_next %}
+      {% if e %}
+      <div class="future-card fc-explore">
+        <span class="future-badge fb-indigo">🔵 {{ e.label | default('Explore Next') }}</span>
+        <div class="future-title">{{ e.title }}</div>
+        <div class="future-desc">{{ e.desc }}</div>
+        <a href="{{ e.action_url }}" class="cta-btn btn-indigo" style="align-self:flex-start;">
+          <i class="fas fa-compass"></i> {{ e.action_label | default('Explore') }}
+        </a>
+      </div>
+      {% endif %}
+
+      {# Apply It #}
+      {% set a = three_futures.apply %}
+      {% if a %}
+      <div class="future-card fc-apply">
+        <span class="future-badge fb-green">🟢 {{ a.label | default('Apply It') }}</span>
+        <div class="future-title">{{ a.title }}</div>
+        <div class="future-desc">{{ a.desc }}</div>
+        <a href="{{ a.action_url }}" class="cta-btn btn-green" style="align-self:flex-start;">
+          <i class="fas fa-play-circle"></i> {{ a.action_label | default('Apply') }}
+        </a>
+      </div>
+      {% endif %}
+
+    </div>
+  </div>
+  {% endif %}
+
+
+  {# ══════════════════════════════════════════════
+     SECTION 5 — ACTIVE LEARNING MODES
+  ══════════════════════════════════════════════ #}
+  <div style="margin-bottom:3rem;" id="learningModes">
+    <div class="section-label">Learning Modes</div>
+    <div class="section-title">How do you want to learn today? 🎯</div>
+
+    <div class="modes-scroll" id="modesRow">
+      {% for mode in learning_modes %}
+      <div class="mode-card"
+           data-mode="{{ mode.key }}"
+           style="--mc-color:{{ mode.color }}; --mc-glow:{{ mode.color }}44; border-left-color:{{ mode.color }};"
+           onclick="selectMode('{{ mode.key }}', this)">
+        <div class="mode-selected-badge">Selected ✓</div>
+        <div class="mode-emoji">{{ mode.emoji }}</div>
+        <div class="mode-label">{{ mode.label }}</div>
+        <div class="mode-time">⏱ {{ mode.time }}</div>
+        <div class="mode-desc">{{ mode.desc }}</div>
+      </div>
+      {% endfor %}
+
+      {% if not learning_modes %}
+      {# Fallback static modes #}
+      {% set fallback_modes = [
+        {'key':'flashcard','emoji':'🃏','label':'Flashcards','time':'5 min','desc':'Quick-fire recall practice to reinforce memory.','color':'#6366f1'},
+        {'key':'quiz','emoji':'📝','label':'Quick Quiz','time':'10 min','desc':'Test yourself with topic-based MCQs.','color':'#f59e0b'},
+        {'key':'deep','emoji':'📖','label':'Deep Dive','time':'25 min','desc':'Focused study session on one concept.','color':'#06b6d4'},
+        {'key':'explain','emoji':'🗣','label':'Explain It','time':'8 min','desc':'Teach it back — the fastest way to learn.','color':'#10b981'},
+        {'key':'connect','emoji':'🕸','label':'Concept Map','time':'15 min','desc':'Draw connections between related ideas.','color':'#ec4899'}
+      ] %}
+      {% for mode in fallback_modes %}
+      <div class="mode-card"
+           data-mode="{{ mode.key }}"
+           style="--mc-color:{{ mode.color }}; --mc-glow:{{ mode.color }}44; border-left-color:{{ mode.color }};"
+           onclick="selectMode('{{ mode.key }}', this)">
+        <div class="mode-selected-badge">Selected ✓</div>
+        <div class="mode-emoji">{{ mode.emoji }}</div>
+        <div class="mode-label">{{ mode.label }}</div>
+        <div class="mode-time">⏱ {{ mode.time }}</div>
+        <div class="mode-desc">{{ mode.desc }}</div>
+      </div>
+      {% endfor %}
+      {% endif %}
+    </div>
+
+    <!-- Mode selection CTA -->
+    <div id="modeCtaArea" style="display:none; margin-top:.5rem;">
+      <div style="background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1);
+                  border-radius:12px; padding:1rem 1.4rem; display:flex; align-items:center;
+                  gap:1rem; flex-wrap:wrap;">
+        <span style="font-size:.9rem; color:rgba(255,255,255,.7);">
+          <i class="fas fa-check-circle" style="color:#10b981;"></i>
+          Mode selected: <strong id="modeCtaLabel" style="color:#fff;"></strong>
+        </span>
+        <a id="modeCtaBtn" href="#" class="cta-btn btn-indigo" style="margin-left:auto;">
+          <i class="fas fa-play"></i> Start This Mode
+        </a>
+      </div>
+    </div>
+  </div>
+
+
+  {# ══════════════════════════════════════════════
+     SECTION 6 — MINI GARDEN PREVIEW
+  ══════════════════════════════════════════════ #}
+  {% if garden %}
+  <div class="garden-preview">
+    <div style="flex:1; min-width:180px;">
+      <div class="section-label" style="margin-bottom:.2rem;">Your Garden</div>
+      <div style="font-size:1rem; font-weight:700;">
+        Keep learning, keep growing 🌱
+      </div>
+    </div>
+
+    <div style="display:flex; flex-wrap:wrap; gap:1.2rem; align-items:center;">
+      <div class="garden-stat">
+        <span style="font-size:1.3rem;">🌱</span>
+        <div>
+          <div class="garden-stat-num" style="color:#86efac;">{{ garden.seeds | default(0) }}</div>
+          <div style="font-size:.65rem; color:rgba(255,255,255,.4); text-transform:uppercase; letter-spacing:.06em;">Seeds</div>
+        </div>
+      </div>
+      <div class="garden-stat">
+        <span style="font-size:1.3rem;">🍃</span>
+        <div>
+          <div class="garden-stat-num" style="color:#34d399;">{{ garden.leaves | default(0) }}</div>
+          <div style="font-size:.65rem; color:rgba(255,255,255,.4); text-transform:uppercase; letter-spacing:.06em;">Leaves</div>
+        </div>
+      </div>
+      <div class="garden-stat">
+        <span style="font-size:1.3rem;">🌸</span>
+        <div>
+          <div class="garden-stat-num" style="color:#f9a8d4;">{{ garden.flowers | default(0) }}</div>
+          <div style="font-size:.65rem; color:rgba(255,255,255,.4); text-transform:uppercase; letter-spacing:.06em;">Flowers</div>
+        </div>
+      </div>
+      <div class="garden-stat">
+        <span style="font-size:1.3rem;">🌳</span>
+        <div>
+          <div class="garden-stat-num" style="color:#6ee7b7;">{{ garden.trees | default(0) }}</div>
+          <div style="font-size:.65rem; color:rgba(255,255,255,.4); text-transform:uppercase; letter-spacing:.06em;">Trees</div>
+        </div>
+      </div>
+      <div class="garden-stat">
+        <span style="font-size:1.3rem;">🍎</span>
+        <div>
+          <div class="garden-stat-num" style="color:#fca5a5;">{{ garden.fruits | default(0) }}</div>
+          <div style="font-size:.65rem; color:rgba(255,255,255,.4); text-transform:uppercase; letter-spacing:.06em;">Fruits</div>
+        </div>
+      </div>
+    </div>
+
+    <a href="/student/mirror" class="garden-link">
+      <i class="fas fa-leaf"></i> View Full Garden
+      <i class="fas fa-arrow-right" style="font-size:.7rem;"></i>
+    </a>
+  </div>
+  {% endif %}
+
+</div><!-- /.compass-page -->
+{% endblock %}
+
+
+{% block scripts %}
+<script>
+/* ═══════════════════════════════════════════════════════
+   COMPASS — JavaScript
+═══════════════════════════════════════════════════════ */
+
+/* ── 1. Direction activation & smooth scroll ── */
+function activateDir(evt, dir) {
+  evt.preventDefault();
+  // Toggle active class
+  document.querySelectorAll('.dir-card').forEach(el => el.classList.remove('active'));
+  const clicked = document.querySelector(`.dir-card[data-dir="${dir}"]`);
+  if (clicked) clicked.classList.add('active');
+
+  // Smooth scroll to detail card
+  const target = document.getElementById(`detail-${dir}`);
+  if (target) {
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // Highlight card briefly
+    target.style.transition = 'box-shadow .3s, border-color .3s, transform .3s';
+    target.style.transform = 'scale(1.02)';
+    target.style.boxShadow = '0 0 40px rgba(99,102,241,.35)';
+    setTimeout(() => {
+      target.style.transform = '';
+      target.style.boxShadow = '';
+    }, 1200);
+  }
+}
+
+/* ── 2. Percent counter animation ── */
+function animateCounters() {
+  document.querySelectorAll('.pct-counter').forEach(el => {
+    const target = parseInt(el.dataset.target || '0', 10);
+    const duration = 1400; // ms
+    const startTime = performance.now();
+
+    function tick(now) {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      // Ease-out cubic
+      const eased = 1 - Math.pow(1 - progress, 3);
+      el.textContent = Math.round(eased * target);
+      if (progress < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  });
+}
+
+/* ── 3. Learning mode selection ── */
+const STORAGE_KEY = 'synaptopulse_mode';
+
+function selectMode(modeKey, cardEl) {
+  // Remove selection from all
+  document.querySelectorAll('.mode-card').forEach(el => el.classList.remove('mode-selected'));
+  // Add to clicked
+  cardEl.classList.add('mode-selected');
+
+  // Persist
+  sessionStorage.setItem(STORAGE_KEY, modeKey);
+
+  // Show CTA
+  const modeLabel = cardEl.querySelector('.mode-label')?.textContent || modeKey;
+  const ctaArea   = document.getElementById('modeCtaArea');
+  const ctaLabel  = document.getElementById('modeCtaLabel');
+  const ctaBtn    = document.getElementById('modeCtaBtn');
+  if (ctaArea && ctaLabel) {
+    ctaLabel.textContent = modeLabel;
+    ctaArea.style.display = 'block';
+    if (ctaBtn) {
+      // Link to /student/study?mode=<key> or just highlight
+      ctaBtn.href = `/student/study?mode=${encodeURIComponent(modeKey)}`;
+    }
+    // Scroll CTA into view
+    ctaArea.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+/* ── 4. Restore saved mode on load ── */
+function restoreSavedMode() {
+  const saved = sessionStorage.getItem(STORAGE_KEY);
+  if (!saved) return;
+  const savedCard = document.querySelector(`.mode-card[data-mode="${saved}"]`);
+  if (savedCard) {
+    savedCard.classList.add('mode-selected');
+    const modeLabel = savedCard.querySelector('.mode-label')?.textContent || saved;
+    const ctaArea   = document.getElementById('modeCtaArea');
+    const ctaLabel  = document.getElementById('modeCtaLabel');
+    const ctaBtn    = document.getElementById('modeCtaBtn');
+    if (ctaArea && ctaLabel) {
+      ctaLabel.textContent = modeLabel;
+      ctaArea.style.display = 'block';
+      if (ctaBtn) ctaBtn.href = `/student/study?mode=${encodeURIComponent(saved)}`;
+    }
+  }
+}
+
+/* ── 5. Entrance animations for cards ── */
+function staggerCards() {
+  const cards = document.querySelectorAll('.detail-card, .future-card, .mode-card');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry, i) => {
+      if (entry.isIntersecting) {
+        entry.target.style.transition = `opacity .5s ease ${i * 60}ms, transform .5s ease ${i * 60}ms`;
+        entry.target.style.opacity   = '1';
+        entry.target.style.transform = 'translateY(0)';
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1 });
+
+  cards.forEach(card => {
+    card.style.opacity   = '0';
+    card.style.transform = 'translateY(20px)';
+    observer.observe(card);
+  });
+}
+
+/* ── 6. Auto-activate the direction with the highest pct ── */
+function autoActivateBestDir() {
+  const dirs = ['master', 'revise', 'explore', 'create'];
+  let best = null, bestVal = -1;
+  dirs.forEach(d => {
+    const el = document.querySelector(`.dir-card[data-dir="${d}"] .pct-counter`);
+    if (el) {
+      const val = parseInt(el.dataset.target || '0', 10);
+      if (val > bestVal) { bestVal = val; best = d; }
+    }
+  });
+  if (best) {
+    const card = document.querySelector(`.dir-card[data-dir="${best}"]`);
+    if (card) card.classList.add('active');
+  }
+}
+
+/* ── Init ── */
+document.addEventListener('DOMContentLoaded', () => {
+  // Small delay lets CSS animations settle
+  setTimeout(() => {
+    animateCounters();
+    autoActivateBestDir();
+  }, 400);
+
+  staggerCards();
+  restoreSavedMode();
+
+  // Keyboard navigation on compass rose
+  document.querySelectorAll('.dir-card').forEach(card => {
+    card.setAttribute('tabindex', '0');
+    card.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        activateDir(e, card.dataset.dir);
+      }
+    });
+  });
+});
+</script>
+{% endblock %}

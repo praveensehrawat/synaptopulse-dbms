@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ course.course_name }} - SynaptoPulse{% endblock %}
+
+{% block content %}
+<div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:16px; padding:2rem; margin-bottom: 2rem;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem;">
+        <div>
+            <h1 style="font-size:2rem; font-weight:800; margin-bottom:0.5rem;">{{ course.course_name }}</h1>
+            <p style="color:var(--text-muted); font-size:1rem; margin-bottom:1rem;">
+                <i class="fa-solid fa-user-tie"></i> Instructor: <strong>{{ course.instructor_name }}</strong> ({{ course.instructor_email }})
+            </p>
+            <p>{{ course.description }}</p>
+        </div>
+        
+        <div>
+            {% if session.get('role') == 'student' %}
+                {% if not is_enrolled %}
+                    <form action="{{ url_for('enroll_course', course_id=course.course_id) }}" method="POST">
+                        <button type="submit" class="btn btn-success" style="padding:0.75rem 1.5rem;">
+                            <i class="fa-solid fa-graduation-cap"></i> Enroll in Course
+                        </button>
+                    </form>
+                {% else %}
+                    <span class="badge badge-success" style="font-size:0.9rem; padding:0.5rem 1rem;">
+                        <i class="fa-solid fa-circle-check"></i> Enrolled
+                    </span>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div style="display:grid; grid-template-columns: 2fr 1fr; gap:2rem;">
+    
+    <!-- LEFT COLUMN: LECTURES & STUDY MATERIALS -->
+    <div>
+        <h2 style="font-size:1.4rem; font-weight:700; margin-bottom:1.25rem; display:flex; align-items:center; gap:0.5rem;">
+            <i class="fa-solid fa-folder-open" style="color:var(--secondary);"></i> Course Materials & Video Lectures
+        </h2>
+
+        {% for mat in materials %}
+        <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius); padding:1.25rem; margin-bottom:1.25rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+                <h3 style="font-size:1.1rem; font-weight:700;">
+                    {% if mat.material_type == 'video' %}
+                        <i class="fa-solid fa-video" style="color:var(--danger);"></i>
+                    {% elif mat.material_type == 'pdf' %}
+                        <i class="fa-solid fa-file-pdf" style="color:var(--warning);"></i>
+                    {% else %}
+                        <i class="fa-solid fa-file-lines" style="color:var(--accent);"></i>
+                    {% endif %}
+                    {{ mat.title }}
+                </h3>
+                <span class="badge badge-primary">{{ mat.material_type|upper }}</span>
+            </div>
+
+            {% if mat.material_type == 'video' and ('youtube.com' in mat.file_url or 'youtu.be' in mat.file_url) %}
+                <div style="position:relative; padding-bottom:56.25%; height:0; overflow:hidden; border-radius:8px; margin-top:0.75rem;">
+                    <iframe src="{{ mat.file_url }}" style="position:absolute; top:0; left:0; width:100%; height:100%; border:0;" allowfullscreen></iframe>
+                </div>
+            {% else %}
+                <div style="margin-top:0.75rem;">
+                    <a href="{{ mat.file_url }}" target="_blank" class="btn btn-secondary btn-sm">
+                        <i class="fa-solid fa-download"></i> View / Download Material Resource
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+        {% else %}
+        <p style="color:var(--text-muted);">No learning materials uploaded for this course yet.</p>
+        {% endfor %}
+
+        <!-- INSTRUCTOR MATERIAL ADDITION FORM -->
+        {% if session.get('role') == 'instructor' and course.instructor_id == session.get('user_id') %}
+        <div style="background:rgba(99, 102, 241, 0.1); border:1px solid rgba(99, 102, 241, 0.3); border-radius:var(--radius); padding:1.5rem; margin-top:2rem;">
+            <h3 style="font-size:1.1rem; font-weight:700; margin-bottom:1rem;"><i class="fa-solid fa-plus-circle"></i> Upload New Study Material</h3>
+            <form action="{{ url_for('add_material', course_id=course.course_id) }}" method="POST">
+                <div class="form-group">
+                    <label>Material Title</label>
+                    <input type="text" name="title" class="form-control" placeholder="e.g. Chapter 1 Notes PDF" required>
+                </div>
+                <div class="form-group">
+                    <label>Type</label>
+                    <select name="material_type" class="form-control">
+                        <option value="notes">Notes Document</option>
+                        <option value="video">Video Embed URL</option>
+                        <option value="pdf">PDF File Link</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>File URL / Embed Link</label>
+                    <input type="text" name="file_url" class="form-control" placeholder="https://example.com/file.pdf" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-upload"></i> Publish Material</button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- RIGHT COLUMN: QUIZZES, STUDY GROUP PREVIEW & REPORT -->
+    <div>
+        <h2 style="font-size:1.4rem; font-weight:700; margin-bottom:1.25rem; display:flex; align-items:center; gap:0.5rem;">
+            <i class="fa-solid fa-list-check" style="color:var(--warning);"></i> Course Quizzes
+        </h2>
+
+        {% for q in quizzes %}
+        <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius); padding:1.25rem; margin-bottom:1rem;">
+            <h4 style="font-size:1.05rem; font-weight:700; margin-bottom:0.25rem;">{{ q.quiz_name }}</h4>
+            <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.75rem;">Pass Criteria: {{ q.pass_mark }}%</p>
+
+            {% if session.get('role') == 'student' %}
+                {% if is_enrolled %}
+                    <a href="{{ url_for('take_quiz', quiz_id=q.quiz_id) }}" class="btn btn-primary btn-sm" style="width:100%; justify-content:center;">
+                        <i class="fa-solid fa-pen-to-square"></i> Attempt Quiz Now
+                    </a>
+                {% else %}
+                    <span style="font-size:0.8rem; color:var(--text-muted);">Enroll to attempt this quiz</span>
+                {% endif %}
+            {% else %}
+                <span class="badge badge-primary">Active Quiz</span>
+            {% endif %}
+        </div>
+        {% else %}
+        <p style="color:var(--text-muted);">No quizzes available currently.</p>
+        {% endfor %}
+
+        <!-- FEATURE 5: COURSE STUDY GROUP WIDGET -->
+        {% if study_group %}
+        <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius); padding:1.25rem; margin-top:2rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+                <h4 style="font-size:1rem; font-weight:700; color:var(--secondary); display:flex; align-items:center; gap:0.5rem;">
+                    <i class="fa-solid fa-users"></i> Course Study Circle
+                </h4>
+                <a href="{{ url_for('study_group_view', group_id=study_group.group_id) }}" class="btn btn-secondary btn-sm">Enter Room</a>
+            </div>
+            
+            <div style="font-size:0.825rem; color:var(--text-muted); margin-bottom:0.75rem;">
+                Recent messages from classmates:
+            </div>
+
+            {% for msg in group_messages %}
+            <div style="font-size:0.825rem; background:rgba(15,23,42,0.6); padding:0.5rem 0.75rem; border-radius:6px; margin-bottom:0.5rem; border:1px solid var(--border-color);">
+                <strong style="color:var(--secondary);">{{ msg.sender_name }}:</strong> {{ msg.message_text[:60] }}...
+            </div>
+            {% else %}
+            <div style="font-size:0.8rem; color:var(--text-muted);">No posts yet.</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- REPORT CONTENT BOX FOR STUDENTS -->
+        {% if session.get('role') == 'student' and is_enrolled %}
+        <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius); padding:1.25rem; margin-top:2rem;">
+            <h4 style="font-size:1rem; font-weight:700; color:var(--danger); margin-bottom:0.5rem;">
+                <i class="fa-solid fa-flag"></i> Report Issue / Content
+            </h4>
+            <form action="{{ url_for('report_content', course_id=course.course_id) }}" method="POST">
+                <textarea name="reason" class="form-control" rows="2" placeholder="Describe any broken links or content errors..." required style="margin-bottom:0.75rem;"></textarea>
+                <button type="submit" class="btn btn-danger btn-sm" style="width:100%; justify-content:center;">
+                    Submit Report to Admin
+                </button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

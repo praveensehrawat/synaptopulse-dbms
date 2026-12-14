@@ -1,0 +1,256 @@
+-- ===================================================
+-- SynaptoPulse - Online Learning Platform Database Schema
+-- DBMS Project - MySQL DDL Script (Enhanced Schema)
+-- ===================================================
+
+CREATE DATABASE IF NOT EXISTS synaptopulse_db;
+USE synaptopulse_db;
+
+-- Drop existing tables in reverse dependency order
+DROP TABLE IF EXISTS PEER_EXPLANATION;
+DROP TABLE IF EXISTS RECOVERY_PLAN;
+DROP TABLE IF EXISTS LEARNING_GARDEN;
+DROP TABLE IF EXISTS TOPIC_MASTERY;
+DROP TABLE IF EXISTS GROUP_MESSAGE;
+DROP TABLE IF EXISTS GROUP_MEMBER;
+DROP TABLE IF EXISTS STUDY_GROUP;
+DROP TABLE IF EXISTS STUDENT_BADGE;
+DROP TABLE IF EXISTS BADGE;
+DROP TABLE IF EXISTS STREAK;
+DROP TABLE IF EXISTS RESULT;
+DROP TABLE IF EXISTS QUESTION;
+DROP TABLE IF EXISTS QUIZ;
+DROP TABLE IF EXISTS MATERIAL;
+DROP TABLE IF EXISTS REPORTED_CONTENT;
+DROP TABLE IF EXISTS ENROLLMENT;
+DROP TABLE IF EXISTS COURSE;
+DROP TABLE IF EXISTS ADMIN;
+DROP TABLE IF EXISTS INSTRUCTOR;
+DROP TABLE IF EXISTS STUDENT;
+
+-- 1. STUDENT Table
+CREATE TABLE STUDENT (
+    student_id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(120) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- 2. INSTRUCTOR Table
+CREATE TABLE INSTRUCTOR (
+    instructor_id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(120) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- 3. ADMIN Table
+CREATE TABLE ADMIN (
+    admin_id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(120) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- 4. COURSE Table
+CREATE TABLE COURSE (
+    course_id INT AUTO_INCREMENT PRIMARY KEY,
+    course_name VARCHAR(150) NOT NULL,
+    description TEXT NOT NULL,
+    instructor_id INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (instructor_id) REFERENCES INSTRUCTOR(instructor_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- 5. ENROLLMENT Table
+CREATE TABLE ENROLLMENT (
+    enrollment_id INT AUTO_INCREMENT PRIMARY KEY,
+    student_id INT NOT NULL,
+    course_id INT NOT NULL,
+    enrollment_date DATE DEFAULT (CURRENT_DATE),
+    completion_percentage INT DEFAULT 0,
+    FOREIGN KEY (student_id) REFERENCES STUDENT(student_id) ON DELETE CASCADE,
+    FOREIGN KEY (course_id) REFERENCES COURSE(course_id) ON DELETE CASCADE,
+    UNIQUE KEY unique_student_course (student_id, course_id)
+) ENGINE=InnoDB;
+
+-- 6. MATERIAL Table
+CREATE TABLE MATERIAL (
+    material_id INT AUTO_INCREMENT PRIMARY KEY,
+    course_id INT NOT NULL,
+    title VARCHAR(150) NOT NULL,
+    material_type VARCHAR(50) NOT NULL DEFAULT 'notes', -- 'notes', 'video', 'pdf', 'link'
+    file_url VARCHAR(255) NOT NULL,
+    uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (course_id) REFERENCES COURSE(course_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- 7. QUIZ Table
+CREATE TABLE QUIZ (
+    quiz_id INT AUTO_INCREMENT PRIMARY KEY,
+    course_id INT NOT NULL,
+    quiz_name VARCHAR(150) NOT NULL,
+    pass_mark INT DEFAULT 50,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (course_id) REFERENCES COURSE(course_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- 8. QUESTION Table (With Topic Tagging)
+CREATE TABLE QUESTION (
+    question_id INT AUTO_INCREMENT PRIMARY KEY,
+    quiz_id INT NOT NULL,
+    question TEXT NOT NULL,
+    option_a VARCHAR(255) NOT NULL,
+    option_b VARCHAR(255) NOT NULL,
+    option_c VARCHAR(255) NOT NULL,
+    option_d VARCHAR(255) NOT NULL,
+    correct_answer VARCHAR(5) NOT NULL, -- 'A', 'B', 'C', or 'D'
+    topic VARCHAR(100) DEFAULT 'General DBMS',
+    FOREIGN KEY (quiz_id) REFERENCES QUIZ(quiz_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- 9. RESULT Table
+CREATE TABLE RESULT (
+    result_id INT AUTO_INCREMENT PRIMARY KEY,
+    student_id INT NOT NULL,
+    quiz_id INT NOT NULL,
+    score INT NOT NULL,
+    total_questions INT NOT NULL,
+    percentage DECIMAL(5,2) NOT NULL,
+    attempted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (student_id) REFERENCES STUDENT(student_id) ON DELETE CASCADE,
+    FOREIGN KEY (quiz_id) REFERENCES QUIZ(quiz_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- 10. REPORTED_CONTENT Table
+CREATE TABLE REPORTED_CONTENT (
+    report_id INT AUTO_INCREMENT PRIMARY KEY,
+    student_id INT NOT NULL,
+    course_id INT NOT NULL,
+    reason TEXT NOT NULL,
+    status VARCHAR(20) DEFAULT 'pending', -- 'pending', 'resolved'
+    reported_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (student_id) REFERENCES STUDENT(student_id) ON DELETE CASCADE,
+    FOREIGN KEY (course_id) REFERENCES COURSE(course_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- 11. STREAK Table
+CREATE TABLE STREAK (
+    streak_id INT AUTO_INCREMENT PRIMARY KEY,
+    student_id INT NOT NULL UNIQUE,
+    current_streak INT DEFAULT 1,
+    max_streak INT DEFAULT 1,
+    last_active_date DATE DEFAULT (CURRENT_DATE),
+    FOREIGN KEY (student_id) REFERENCES STUDENT(student_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- 12. BADGE Table
+CREATE TABLE BADGE (
+    badge_id INT AUTO_INCREMENT PRIMARY KEY,
+    badge_name VARCHAR(100) NOT NULL,
+    description TEXT NOT NULL,
+    icon VARCHAR(50) NOT NULL,
+    criteria_type VARCHAR(50) NOT NULL
+) ENGINE=InnoDB;
+
+-- 13. STUDENT_BADGE Table
+CREATE TABLE STUDENT_BADGE (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    student_id INT NOT NULL,
+    badge_id INT NOT NULL,
+    earned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (student_id) REFERENCES STUDENT(student_id) ON DELETE CASCADE,
+    FOREIGN KEY (badge_id) REFERENCES BADGE(badge_id) ON DELETE CASCADE,
+    UNIQUE KEY unique_student_badge (student_id, badge_id)
+) ENGINE=InnoDB;
+
+-- 14. STUDY_GROUP Table
+CREATE TABLE STUDY_GROUP (
+    group_id INT AUTO_INCREMENT PRIMARY KEY,
+    course_id INT NOT NULL,
+    group_name VARCHAR(150) NOT NULL,
+    description TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (course_id) REFERENCES COURSE(course_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- 15. GROUP_MEMBER Table
+CREATE TABLE GROUP_MEMBER (
+    member_id INT AUTO_INCREMENT PRIMARY KEY,
+    group_id INT NOT NULL,
+    student_id INT NOT NULL,
+    joined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (group_id) REFERENCES STUDY_GROUP(group_id) ON DELETE CASCADE,
+    FOREIGN KEY (student_id) REFERENCES STUDENT(student_id) ON DELETE CASCADE,
+    UNIQUE KEY unique_group_member (group_id, student_id)
+) ENGINE=InnoDB;
+
+-- 16. GROUP_MESSAGE Table
+CREATE TABLE GROUP_MESSAGE (
+    message_id INT AUTO_INCREMENT PRIMARY KEY,
+    group_id INT NOT NULL,
+    student_id INT NOT NULL,
+    message_text TEXT NOT NULL,
+    posted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (group_id) REFERENCES STUDY_GROUP(group_id) ON DELETE CASCADE,
+    FOREIGN KEY (student_id) REFERENCES STUDENT(student_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- 17. TOPIC_MASTERY Table
+CREATE TABLE TOPIC_MASTERY (
+    mastery_id INT AUTO_INCREMENT PRIMARY KEY,
+    student_id INT NOT NULL,
+    topic_name VARCHAR(150) NOT NULL,
+    subject_area VARCHAR(50) NOT NULL DEFAULT 'DBMS',
+    status VARCHAR(30) NOT NULL DEFAULT 'not_explored',
+    xp_earned INT DEFAULT 0,
+    last_updated TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (student_id) REFERENCES STUDENT(student_id) ON DELETE CASCADE,
+    UNIQUE KEY unique_student_topic (student_id, topic_name)
+) ENGINE=InnoDB;
+
+-- 18. LEARNING_GARDEN Table
+CREATE TABLE LEARNING_GARDEN (
+    garden_id INT AUTO_INCREMENT PRIMARY KEY,
+    student_id INT NOT NULL UNIQUE,
+    seeds INT DEFAULT 0,
+    leaves INT DEFAULT 0,
+    flowers INT DEFAULT 0,
+    trees INT DEFAULT 0,
+    fruits INT DEFAULT 0,
+    total_xp INT DEFAULT 0,
+    last_updated TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (student_id) REFERENCES STUDENT(student_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- 19. RECOVERY_PLAN Table
+CREATE TABLE RECOVERY_PLAN (
+    plan_id INT AUTO_INCREMENT PRIMARY KEY,
+    student_id INT NOT NULL,
+    topic VARCHAR(150) NOT NULL,
+    subject_area VARCHAR(50) DEFAULT 'DBMS',
+    mistake_pattern TEXT NOT NULL,
+    step1_done TINYINT(1) DEFAULT 0,
+    step2_done TINYINT(1) DEFAULT 0,
+    step3_done TINYINT(1) DEFAULT 0,
+    step4_done TINYINT(1) DEFAULT 0,
+    status VARCHAR(30) DEFAULT 'active',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (student_id) REFERENCES STUDENT(student_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- 20. PEER_EXPLANATION Table
+CREATE TABLE PEER_EXPLANATION (
+    explanation_id INT AUTO_INCREMENT PRIMARY KEY,
+    student_id INT NOT NULL,
+    topic VARCHAR(150) NOT NULL,
+    subject_area VARCHAR(50) DEFAULT 'DBMS',
+    explanation_text TEXT NOT NULL,
+    is_clear TINYINT(1) DEFAULT 0,
+    xp_awarded INT DEFAULT 0,
+    submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (student_id) REFERENCES STUDENT(student_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
